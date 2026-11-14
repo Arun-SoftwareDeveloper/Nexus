@@ -17,6 +17,8 @@
     "test:e2e": "playwright test",
     "seed": "tsx packages/db/src/seed.ts",
     "seed:10k": "tsx packages/db/src/seed-10k.ts",
+    "seed:demo": "tsx packages/db/src/seed-demo-phase19.ts",
+    "reset:demo": "tsx packages/db/src/seed-demo-phase19.ts",
     "clean": "turbo run clean && rm -rf node_modules"
   },
   "devDependencies": {

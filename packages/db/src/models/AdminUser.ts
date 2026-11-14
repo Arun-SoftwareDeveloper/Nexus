@@ -29,6 +29,7 @@ const AdminUserSchema = new Schema<IAdminUser>(
       type: String,
       enum: [
         'superadmin',
+        'admin',
         'store_admin',
         'product_manager',
         'inventory_manager',

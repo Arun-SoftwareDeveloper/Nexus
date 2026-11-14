@@ -6,11 +6,17 @@ import { Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 export default function CustomerLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('priya@example.com');
-  const [password, setPassword] = useState('CustomerPassword2026!');
+  const [email, setEmail] = useState('customer@demo.com');
+  const [password, setPassword] = useState('Customer@123');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const fillDemo = () => {
+    setEmail('customer@demo.com');
+    setPassword('Customer@123');
+    setError('');
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +69,21 @@ export default function CustomerLoginPage() {
               <span>{error}</span>
             </div>
           )}
+
+          {/* One-click Demo Credentials Picker */}
+          <div className="p-3 bg-[#F4F4F0] border border-[#E8E8E4] rounded-2xl flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#1A1A2E] block">Demo Account</span>
+              <span className="text-xs font-mono text-gray-600 block">customer@demo.com</span>
+            </div>
+            <button
+              type="button"
+              onClick={fillDemo}
+              className="px-3 py-1 bg-[#1A1A2E] text-white text-[11px] font-bold rounded-lg hover:bg-black transition"
+            >
+              Fill Demo
+            </button>
+          </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>

@@ -7,6 +7,7 @@ export type CustomerRole = 'customer' | 'guest_customer';
 
 export type AdminRole =
   | 'superadmin'
+  | 'admin'
   | 'store_admin'
   | 'product_manager'
   | 'inventory_manager'
@@ -652,5 +653,51 @@ export interface CommunicationProviderConfig {
   lastTestedAt?: string;
   testStatus?: 'success' | 'failed' | 'pending';
 }
+
+// 19. Phase 19: Transactions, Refunds, and Returns
+export interface TransactionRecord {
+  id: string;
+  transactionId: string;
+  orderId: string;
+  orderNumber: string;
+  amountPaise: number;
+  currency: string;
+  paymentMethod: 'upi' | 'card' | 'netbanking' | 'cod' | 'wallet';
+  status: 'captured' | 'failed' | 'pending' | 'refunded';
+  gateway: 'razorpay' | 'cod_manual';
+  gatewayTransactionId?: string;
+  gatewayResponse?: Record<string, unknown>;
+  errorMessage?: string;
+  createdAt: string;
+}
+
+export interface RefundRecord {
+  id: string;
+  refundNumber: string;
+  orderId: string;
+  orderNumber: string;
+  amountPaise: number;
+  reason: string;
+  status: 'processed' | 'pending' | 'failed';
+  gatewayRefundId?: string;
+  processedBy?: string;
+  processedAt?: string;
+  createdAt: string;
+}
+
+export interface ReturnRequestRecord {
+  id: string;
+  returnNumber: string;
+  orderId: string;
+  orderNumber: string;
+  userId: string;
+  customerName: string;
+  items: Array<{ sku: string; title: string; quantity: number; reason: string }>;
+  status: 'requested' | 'approved' | 'picked_up' | 'inspected' | 'refunded' | 'rejected';
+  pickupAwb?: string;
+  refundAmountPaise: number;
+  createdAt: string;
+}
+
 
 

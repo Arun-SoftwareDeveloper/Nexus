@@ -6,12 +6,18 @@ import { Lock, Mail, ShieldCheck, ArrowRight, AlertCircle, KeyRound } from 'luci
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('admin@nexus-store.com');
-  const [password, setPassword] = useState('AdminPassword2026!');
+  const [email, setEmail] = useState('admin@demo.com');
+  const [password, setPassword] = useState('Admin@123');
   const [mfaCode, setMfaCode] = useState('');
   const [step, setStep] = useState<'credentials' | 'mfa'>('credentials');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const fillDemo = (demoEmail: string, demoPass: string) => {
+    setEmail(demoEmail);
+    setPassword(demoPass);
+    setError('');
+  };
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +87,37 @@ export default function AdminLoginPage() {
               <span>{error}</span>
             </div>
           )}
+
+          {/* One-click Demo Credentials Picker */}
+          <div className="p-3 bg-white/5 border border-white/10 rounded-2xl space-y-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#E8C547] block text-center">
+              One-Click Demo Account Picker
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => fillDemo('admin@demo.com', 'Admin@123')}
+                className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition ${
+                  email === 'admin@demo.com'
+                    ? 'bg-[#E8C547] text-[#1A1A2E] border-[#E8C547]'
+                    : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                Admin (admin@demo.com)
+              </button>
+              <button
+                type="button"
+                onClick={() => fillDemo('superadmin@demo.com', 'SuperAdmin@123')}
+                className={`py-1.5 px-2 rounded-lg text-[10px] font-bold border transition ${
+                  email === 'superadmin@demo.com'
+                    ? 'bg-[#E8C547] text-[#1A1A2E] border-[#E8C547]'
+                    : 'bg-white/5 text-gray-300 border-white/10 hover:bg-white/10'
+                }`}
+              >
+                Super Admin (superadmin@)
+              </button>
+            </div>
+          </div>
 
           {step === 'credentials' ? (
             <form onSubmit={handleCredentialsSubmit} className="space-y-4">

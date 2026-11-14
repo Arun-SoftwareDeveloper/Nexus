@@ -74,4 +74,7 @@ export * from './models/CustomerSegment';
 export * from './models/AbandonedCart';
 export * from './models/CommunicationProvider';
 export * from './models/ConsentRecord';
+export * from './models/Transaction';
+export * from './models/Refund';
+export * from './models/ReturnRequest';
 

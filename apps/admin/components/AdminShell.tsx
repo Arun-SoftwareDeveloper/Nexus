@@ -26,6 +26,10 @@ import {
   Radio,
   FileClock,
   RotateCcw,
+  CreditCard,
+  FileSpreadsheet,
+  ShieldCheck,
+  TrendingUp,
 } from 'lucide-react';
 
 interface AdminShellProps {
@@ -37,8 +41,13 @@ interface AdminShellProps {
 
 const NAV_ITEMS = [
   { href: '/', label: 'Operations Dashboard', icon: LayoutDashboard },
-  { href: '/ceo-dashboard', label: 'CEO Strategic Analytics', icon: LineChart, badge: 'New' },
+  { href: '/ceo-dashboard', label: 'CEO Command Dashboard', icon: LineChart, badge: 'Phase 19' },
+  { href: '/analytics/sales', label: 'Sales Velocity & Margin', icon: TrendingUp },
   { href: '/orders', label: 'Orders & Fulfillment', icon: ShoppingCart, badge: 'Active' },
+  { href: '/orders/returns', label: 'Reverse Logistics & Returns', icon: RotateCcw },
+  { href: '/finance/payments', label: 'Payments Reconciliation', icon: CreditCard },
+  { href: '/reports', label: 'Reports Export Center', icon: FileSpreadsheet },
+  { href: '/admin/users', label: 'Admin Users & Roles', icon: ShieldCheck, badge: 'Demo' },
   { href: '/marketing', label: 'Marketing Overview', icon: Megaphone, badge: 'Phase 18' },
   { href: '/marketing/campaigns', label: 'Campaign Studio', icon: Radio },
   { href: '/marketing/workflows', label: 'Automation Workflows', icon: GitFork },

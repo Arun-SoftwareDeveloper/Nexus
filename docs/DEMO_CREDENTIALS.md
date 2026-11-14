@@ -1,43 +1,58 @@
 # Project NEXUS — Demonstration Accounts & Credentials
 
-**Security Notice:** All accounts below are sandboxed demo accounts intended strictly for local development and demonstration purposes. No production secrets or live bank credentials are used.
+**Security Notice:** All accounts below are sandboxed demo accounts intended strictly for evaluation and demonstration purposes. Passwords are securely hashed with bcrypt.
 
 ---
 
-## 1. Customer Demo Accounts
+## 1. Phase 19 Master Preconfigured Demo Accounts
 
-### Primary Demo Customer
-- **Role:** `customer`
-- **Email:** `priya@example.com`
-- **Password:** `CustomerPassword2026!`
-- **First Name:** Priya
-- **Last Name:** Sharma
-- **Mobile Number:** `+91 98765 43210`
-- **Pre-configured Address:**
-  - Full Name: Priya Sharma
-  - Address: `#42, 4th Cross, 100ft Road, Indiranagar`
-  - City: `Bengaluru`
-  - State: `Karnataka`
-  - PIN Code: `560038`
-  - Country: `India`
+| Persona | Email | Password | Role | Target Application | Key Test Scenarios |
+|---|---|---|---|---|---|
+| **Demo Customer** | `customer@demo.com` | `Customer@123` | `customer` | Storefront (`:3000`) | 15 preloaded orders, Indiranagar address, active wishlist, checkout & tracking |
+| **Demo Admin** | `admin@demo.com` | `Admin@123` | `admin` | Admin Portal (`:3001`) | Products, Orders, Inventory, Reverse Logistics, Finance, Sales Analytics |
+| **Demo Super Admin** | `superadmin@demo.com` | `SuperAdmin@123` | `superadmin` | Admin Portal (`:3001`) | Full executive rights, CEO Dashboard, Admin provisioning, Audit logs, Settings |
 
-### Guest Checkout Simulator
-- **Guest Email:** `guest.shopper@nexus-demo.com`
-- **Guest Phone:** `+91 98111 22334`
+### Customer Demo Details
+- **Email:** `customer@demo.com`
+- **Password:** `Customer@123`
+- **Name:** Rahul Verma
+- **Phone:** `+91 98765 00001`
+- **Default Delivery Address:**
+  - Full Name: Rahul Verma
+  - Address Line 1: `#108, 12th Main Road, HAL 2nd Stage`
+  - Address Line 2: `Indiranagar`
+  - City: `Bengaluru`, State: `Karnataka`, PIN: `560038`, Country: `India`
+- **Storefront Login URL:** [http://localhost:3000/auth/login](http://localhost:3000/auth/login) (Includes 1-Click Demo Fill button)
 
----
+### Admin Demo Details
+- **Email:** `admin@demo.com`
+- **Password:** `Admin@123`
+- **Role:** `admin`
+- **Name:** Aditi Nair
+- **Permissions:** `products:read`, `products:write`, `inventory:read`, `inventory:write`, `orders:read`, `orders:write`, `orders:refund`, `customers:read`, `customers:write`, `finance:read`, `finance:export`, `promotions:read`, `promotions:write`, `analytics:read`, `settings:read`.
+- **Admin Login URL:** [http://localhost:3001/auth/login](http://localhost:3001/auth/login) (Includes 1-Click Demo Fill button)
 
-## 2. Admin & SuperAdmin Demo Accounts
-
-### SuperAdmin Account (Full System Authorization)
+### Super Admin Demo Details
+- **Email:** `superadmin@demo.com`
+- **Password:** `SuperAdmin@123`
 - **Role:** `superadmin`
-- **Access URL:** [http://localhost:3001/auth/login](http://localhost:3001/auth/login)
-- **Email:** `admin@nexus-store.com`
-- **Password:** `AdminPassword2026!`
-- **First Name:** Super
-- **Last Name:** Admin
-- **MFA Simulation Code:** `123456`
-- **Permissions:** Unrestricted (`products:*`, `inventory:*`, `orders:*`, `finance:*`, `promotions:*`, `settings:*`, `audit:read`).
+- **Name:** Vikram Sengupta
+- **Permissions:** Full unrestricted administrative privileges (`admin:manage`, `audit:read`, `settings:write`, `products:delete`, etc.)
+- **Admin Login URL:** [http://localhost:3001/auth/login](http://localhost:3001/auth/login) (Includes 1-Click Demo Fill button)
+
+---
+
+## 2. Database Seeding & Reset Commands
+
+To reset the database and seed the catalog, accounts, and 90-day order telemetry:
+
+```bash
+# Seed or Reset Demo Environment (Preconfigured accounts, 10,000 products, 120 customers, 550 orders)
+npm run seed:demo
+
+# Alias for complete reset & seed
+npm run reset:demo
+```
 
 ---
 
@@ -45,19 +60,19 @@
 
 | Coupon Code | Discount Type | Discount Value | Cart Minimum | Usage Cap |
 |---|---|---|---|---|
-| **`SAVE10`** | Percentage | **10% OFF** | ₹999 | Capped at ₹850 |
-| **`FIRST100`** | Flat Amount | **₹100 FLAT** | ₹499 | None |
-| **`FESTIVE25`** | Percentage | **25% OFF** | ₹5,000 | Capped at ₹2,500 |
+| **`SAVE10`** | Percentage | **10% OFF** | ₹999 | Capped at ₹1,000 |
+| **`FIRST500`** | Flat Amount | **₹500 FLAT** | ₹2,499 | First purchase promo |
+| **`NEXUSVIP`** | Percentage | **20% OFF** | ₹4,999 | Capped at ₹3,000 |
 
 ---
 
 ## 4. Razorpay India Test Payment Simulator
 
 When the Razorpay checkout modal opens in **TEST MODE**, you may simulate any payment method:
-- **UPI Simulation:** Select `Success` to simulate immediate UPI push notification capture.
+- **UPI Simulation:** Select `Success` to simulate instant UPI push authorization.
 - **Card Simulation:**
   - Card Number: `4000 0000 0000 0002` (Razorpay Test Card)
   - Expiry: Any future date (e.g. `12/28`)
   - CVV: `123`
-  - OTP: `123456`
-- **Failure Simulation:** Select `Failure` to observe graceful error recovery and payment retry handling.
+- **Net Banking Simulation:** Select HDFC, ICICI, or SBI test simulator and click `Success`.
+- **Cash on Delivery (COD):** Available for orders under ₹5,000.
