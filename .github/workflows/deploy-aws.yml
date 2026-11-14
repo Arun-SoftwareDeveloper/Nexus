@@ -1,0 +1,51 @@
+name: Deploy — AWS ECS Production Rolling Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    name: Build & Deploy to AWS ECS Fargate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-region: ap-south-1
+          role-to-assume: arn:aws:iam::123456789012:role/GitHubActionsECRDeployRole
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push Storefront Container
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/nexus-storefront:$IMAGE_TAG -f apps/storefront/Dockerfile .
+          docker push $ECR_REGISTRY/nexus-storefront:$IMAGE_TAG
+
+      - name: Build & Push Admin Container
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/nexus-admin:$IMAGE_TAG -f apps/admin/Dockerfile .
+          docker push $ECR_REGISTRY/nexus-admin:$IMAGE_TAG
+
+      - name: Deploy Storefront to Amazon ECS
+        run: |
+          aws ecs update-service --cluster nexus-production --service nexus-storefront-service --force-new-deployment
+
+      - name: Deploy Admin to Amazon ECS
+        run: |
+          aws ecs update-service --cluster nexus-production --service nexus-admin-service --force-new-deployment

@@ -1,0 +1,290 @@
+'use client';
+
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Sparkles,
+  X,
+  Send,
+  Mic,
+  MicOff,
+  ShoppingBag,
+  ExternalLink,
+  ChevronDown,
+  Bot,
+  User,
+} from 'lucide-react';
+
+interface SuggestedProduct {
+  id: string;
+  title: string;
+  price: number;
+  image: string;
+  slug: string;
+}
+
+interface Message {
+  id: string;
+  sender: 'ai' | 'user';
+  text: string;
+  products?: SuggestedProduct[];
+  time: string;
+}
+
+export function AiShoppingAssistant() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: '1',
+      sender: 'ai',
+      text: 'Greetings. I am your NEXUS Concierge AI. How can I assist with your styling, sizing, or wardrobe selection today?',
+      time: 'Just now',
+    },
+  ]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSend = async (textToSend?: string) => {
+    const text = textToSend || input;
+    if (!text.trim()) return;
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      sender: 'user',
+      text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInput('');
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await res.json();
+
+      if (data.success && data.data) {
+        const aiMsg: Message = {
+          id: data.data.id || (Date.now() + 1).toString(),
+          sender: 'ai',
+          text: data.data.content,
+          products: data.data.suggestedProducts,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setMessages((prev) => [...prev, aiMsg]);
+      } else {
+        throw new Error('Failed to get AI recommendation');
+      }
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          sender: 'ai',
+          text: 'I can assist you with our bespoke tailoring, pure cashmere knitwear, or leather accessories. What occasion are you shopping for?',
+          time: 'Just now',
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleVoice = () => {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      alert('Voice speech recognition is supported in modern Chrome, Edge, and Safari browsers.');
+      return;
+    }
+
+    if (isListening) {
+      setIsListening(false);
+    } else {
+      setIsListening(true);
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInput(transcript);
+        setIsListening(false);
+        handleSend(transcript);
+      };
+      recognition.onerror = () => setIsListening(false);
+      recognition.start();
+    }
+  };
+
+  return (
+    <>
+      {/* Floating Launcher Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed bottom-6 right-6 z-40 bg-[#1A1A2E] text-white p-3.5 rounded-full shadow-2xl hover:scale-105 transition-all flex items-center gap-2 border border-[#E8C547]/40 group"
+        title="Open AI Shopping Copilot"
+      >
+        <div className="w-8 h-8 rounded-full bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold">
+          <Sparkles className="w-4 h-4 animate-spin-slow" />
+        </div>
+        <span className="text-xs font-bold tracking-wider hidden sm:inline pr-2 text-[#FAFAF8]">
+          AI Concierge
+        </span>
+      </button>
+
+      {/* Slide-Up Chat Drawer */}
+      {isOpen && (
+        <div className="fixed bottom-20 right-6 z-50 w-full sm:w-96 max-w-[calc(100vw-2rem)] h-[540px] bg-white rounded-3xl border border-[#E8E8E4] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300">
+          {/* Header */}
+          <div className="bg-[#1A1A2E] text-white p-4 flex justify-between items-center border-b border-[#2A2A42]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold text-xs shadow">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm tracking-wide flex items-center gap-1.5">
+                  <span>NEXUS Copilot</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                </h3>
+                <p className="text-[10px] text-gray-300">Styling, Sizing & Sourcing AI</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              className="p-1 text-gray-400 hover:text-white rounded-lg transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Quick Prompt Pills */}
+          <div className="p-2.5 bg-[#FAFAF8] border-b border-[#E8E8E4] flex gap-1.5 overflow-x-auto text-[11px] whitespace-nowrap scrollbar-none">
+            <button
+              onClick={() => handleSend('Style a wedding reception suit')}
+              className="px-2.5 py-1 bg-white border border-[#E8E8E4] rounded-full hover:border-black transition"
+            >
+              ✨ Wedding Suit
+            </button>
+            <button
+              onClick={() => handleSend('Show me pure cashmere sweaters')}
+              className="px-2.5 py-1 bg-white border border-[#E8E8E4] rounded-full hover:border-black transition"
+            >
+              🧣 Cashmere Knitwear
+            </button>
+            <button
+              onClick={() => handleSend('What briefcase fits a 16-inch laptop?')}
+              className="px-2.5 py-1 bg-white border border-[#E8E8E4] rounded-full hover:border-black transition"
+            >
+              💼 16" Laptop Bags
+            </button>
+          </div>
+
+          {/* Messages Feed */}
+          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-gray-50/50">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}
+              >
+                <div
+                  className={`p-3 rounded-2xl max-w-[85%] text-xs leading-relaxed ${
+                    m.sender === 'user'
+                      ? 'bg-[#1A1A2E] text-white rounded-br-none shadow-sm'
+                      : 'bg-white text-gray-800 border border-[#E8E8E4] rounded-bl-none shadow-sm'
+                  }`}
+                >
+                  <p>{m.text}</p>
+
+                  {/* Embedded Recommended Product Cards */}
+                  {m.products && m.products.length > 0 && (
+                    <div className="mt-3 space-y-2 pt-2 border-t border-gray-100">
+                      {m.products.map((p) => (
+                        <a
+                          key={p.id}
+                          href={`/products/${p.slug}`}
+                          className="flex items-center gap-2.5 p-1.5 bg-gray-50 hover:bg-gray-100 rounded-xl transition border border-[#E8E8E4] block group"
+                        >
+                          <img
+                            src={p.image}
+                            alt={p.title}
+                            className="w-10 h-12 object-cover rounded-lg"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-semibold text-[11px] truncate text-[#1A1A2E] group-hover:text-[#E8C547]">
+                              {p.title}
+                            </h4>
+                            <span className="text-[11px] font-bold text-[#1A1A2E]">
+                              ₹{p.price.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-gray-400 group-hover:text-black mr-1" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <span className="text-[9px] text-gray-400 mt-1 px-1">{m.time}</span>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex items-center gap-1.5 text-xs text-gray-400 p-2 bg-white rounded-xl w-24">
+                <span className="w-1.5 h-1.5 bg-[#E8C547] rounded-full animate-bounce" />
+                <span className="w-1.5 h-1.5 bg-[#E8C547] rounded-full animate-bounce [animation-delay:0.2s]" />
+                <span className="w-1.5 h-1.5 bg-[#E8C547] rounded-full animate-bounce [animation-delay:0.4s]" />
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Input Box */}
+          <div className="p-3 bg-white border-t border-[#E8E8E4]">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
+              className="flex items-center gap-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-2xl p-1.5 focus-within:border-[#1A1A2E] transition"
+            >
+              <input
+                type="text"
+                placeholder={isListening ? 'Listening to voice...' : 'Ask concierge anything...'}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                className="flex-1 bg-transparent px-2.5 text-xs focus:outline-none text-[#1A1A2E]"
+              />
+
+              <button
+                type="button"
+                onClick={toggleVoice}
+                className={`p-1.5 rounded-xl transition ${
+                  isListening
+                    ? 'bg-red-500 text-white animate-pulse'
+                    : 'text-gray-400 hover:text-black hover:bg-gray-200'
+                }`}
+                title="Voice Search"
+              >
+                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+              </button>
+
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="p-2 bg-[#1A1A2E] hover:bg-black text-[#E8C547] rounded-xl transition disabled:opacity-40"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
