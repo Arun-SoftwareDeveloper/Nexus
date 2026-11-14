@@ -425,3 +425,232 @@ export interface FeatureFlag {
   isEnabled: boolean;
 }
 
+// ========================================================
+// 14. Phase 18: Customer Engagement & Marketing Automation
+// ========================================================
+
+export type NotificationChannel = 'push' | 'email' | 'sms' | 'whatsapp' | 'in_app';
+export type NotificationCategory = 'transactional' | 'promotional' | 'cart_recovery' | 'order_update' | 'price_drop' | 're_engagement';
+export type NotificationPriority = 'critical' | 'high' | 'normal' | 'low';
+
+export interface InAppNotification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  category: NotificationCategory;
+  priority: NotificationPriority;
+  deepLink?: string;
+  metadata?: Record<string, unknown>;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface PushSubscriptionKeys {
+  p256dh: string;
+  auth: string;
+}
+
+export interface PushSubscriptionRecord {
+  id: string;
+  userId: string;
+  endpoint: string;
+  keys: PushSubscriptionKeys;
+  userAgent?: string;
+  deviceType?: 'desktop' | 'mobile' | 'tablet';
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CustomerNotificationPreferences {
+  userId: string;
+  email: boolean;
+  sms: boolean;
+  whatsapp: boolean;
+  push: boolean;
+  inApp: boolean;
+  categories: {
+    orderUpdates: boolean;
+    promotional: boolean;
+    cartReminders: boolean;
+    priceDrops: boolean;
+    recommendations: boolean;
+  };
+  quietHours: {
+    enabled: boolean;
+    startHour: number; // e.g. 22 (10 PM)
+    endHour: number;   // e.g. 8 (8 AM)
+    timezone: string;  // e.g. 'Asia/Kolkata'
+  };
+  updatedAt: string;
+}
+
+export type CampaignObjective = 'cart_recovery' | 'flash_sale' | 'vip_invitation' | 'seasonal_lookbook' | 're_engagement' | 'welcome_series';
+export type CampaignType = 'manual' | 'scheduled' | 'triggered';
+export type CampaignStatus = 'draft' | 'scheduled' | 'running' | 'paused' | 'completed' | 'cancelled';
+
+export interface CampaignRecord {
+  id: string;
+  name: string;
+  description?: string;
+  objective: CampaignObjective;
+  type: CampaignType;
+  channels: NotificationChannel[];
+  targetSegmentId?: string;
+  targetAudienceEstimate: number;
+  content: {
+    subject?: string;
+    pushTitle?: string;
+    body: string;
+    smsBody?: string;
+    whatsappTemplate?: string;
+    deepLink?: string;
+    couponCode?: string;
+    variables?: Record<string, string>;
+  };
+  scheduledAt?: string;
+  status: CampaignStatus;
+  stats: {
+    totalTargeted: number;
+    sentCount: number;
+    deliveredCount: number;
+    openedCount: number;
+    clickedCount: number;
+    convertedCount: number;
+    failedCount: number;
+    recoveredRevenuePaise: number;
+  };
+  approvedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CampaignDeliveryRecord {
+  id: string;
+  campaignId?: string;
+  workflowId?: string;
+  userId: string;
+  recipientContact: string;
+  channel: NotificationChannel;
+  category: NotificationCategory;
+  status: 'queued' | 'sent' | 'delivered' | 'opened' | 'clicked' | 'converted' | 'failed' | 'suppressed';
+  idempotencyKey: string;
+  providerResponse?: Record<string, unknown>;
+  failureReason?: string;
+  sentAt?: string;
+  deliveredAt?: string;
+  clickedAt?: string;
+  convertedAt?: string;
+}
+
+// 15. Visual Marketing Automation Workflows
+export type WorkflowNodeType = 'trigger' | 'delay' | 'condition' | 'channel_action' | 'exit';
+
+export interface WorkflowNode {
+  id: string;
+  type: WorkflowNodeType;
+  label: string;
+  config: {
+    triggerEvent?: string; // e.g. 'cart.abandoned', 'user.registered'
+    delayDurationMinutes?: number; // e.g. 5, 30, 1440 (24h)
+    conditionType?: 'has_purchased' | 'cart_value_gt' | 'is_vip' | 'clicked_previous';
+    conditionValue?: unknown;
+    channel?: NotificationChannel;
+    templateId?: string;
+    messageContent?: { title: string; body: string; deepLink?: string; couponCode?: string };
+    exitOutcome?: 'converted' | 'expired' | 'unsubscribed';
+  };
+  position: { x: number; y: number };
+}
+
+export interface WorkflowEdge {
+  id: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  conditionBranch?: 'true' | 'false' | 'always';
+}
+
+export interface AutomationWorkflowRecord {
+  id: string;
+  name: string;
+  description?: string;
+  triggerEvent: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  status: 'draft' | 'active' | 'paused' | 'archived';
+  stats: {
+    totalEnrolled: number;
+    activeCount: number;
+    completedCount: number;
+    convertedCount: number;
+    recoveredRevenuePaise: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WorkflowExecutionRecord {
+  id: string;
+  workflowId: string;
+  userId: string;
+  currentNodeId: string;
+  state: 'running' | 'waiting' | 'completed' | 'terminated';
+  context: Record<string, unknown>;
+  history: Array<{ nodeId: string; executedAt: string; status: string; details?: string }>;
+  nextRunDueAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 16. Customer Segmentation
+export interface SegmentFilterRule {
+  field: 'totalSpend' | 'ordersCount' | 'lastOrderDays' | 'categoryInterest' | 'cartAbandoned' | 'membershipTier' | 'location';
+  operator: 'equals' | 'not_equals' | 'greater_than' | 'less_than' | 'contains' | 'in';
+  value: unknown;
+}
+
+export interface CustomerSegmentRecord {
+  id: string;
+  name: string;
+  description?: string;
+  isDynamic: boolean;
+  matchType: 'ALL' | 'ANY'; // AND vs OR
+  rules: SegmentFilterRule[];
+  memberCount: number;
+  lastCalculatedAt: string;
+}
+
+// 17. Abandoned Cart State Machine
+export interface AbandonedCartRecord {
+  id: string;
+  cartId: string;
+  userId?: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  itemsCount: number;
+  totalValuePaise: number;
+  recoveryStage: number; // 0=None, 1=5m, 2=30m, 3=24h, 4=48h, 5=72h
+  isRecovered: boolean;
+  recoveredAt?: string;
+  recoveredOrderId?: string;
+  lastReminderSentAt?: string;
+  abandonedAt: string;
+  updatedAt: string;
+}
+
+// 18. Communication Provider Setup
+export interface CommunicationProviderConfig {
+  id: string;
+  channel: NotificationChannel;
+  providerName: string; // 'WebPush (VAPID)', 'Resend / Amazon SES', 'Twilio / DLT SMS', 'Meta WhatsApp Business'
+  isSandboxed: boolean; // Demo safe simulated adapter
+  isConnected: boolean;
+  credentialsMasked: Record<string, string>; // e.g. { apiKey: 're_********' }
+  senderIdentity: string; // e.g. 'orders@nexus-store.com', 'NEXUSI', '+919900000000'
+  lastTestedAt?: string;
+  testStatus?: 'success' | 'failed' | 'pending';
+}
+
+

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { AiShoppingAssistant } from '../components/ai/AiShoppingAssistant';
+import PushPermissionPrompt from '../components/notifications/PushPermissionPrompt';
 
 export const metadata: Metadata = {
   title: 'NEXUS — Premium Fashion & Lifestyle',
@@ -26,6 +27,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1A1A1A]">
         {children}
         <AiShoppingAssistant />
+        <PushPermissionPrompt />
       </body>
     </html>
   );

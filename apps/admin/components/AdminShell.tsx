@@ -21,6 +21,11 @@ import {
   Warehouse,
   ToggleLeft,
   Building2,
+  Megaphone,
+  GitFork,
+  Radio,
+  FileClock,
+  RotateCcw,
 } from 'lucide-react';
 
 interface AdminShellProps {
@@ -34,6 +39,13 @@ const NAV_ITEMS = [
   { href: '/', label: 'Operations Dashboard', icon: LayoutDashboard },
   { href: '/ceo-dashboard', label: 'CEO Strategic Analytics', icon: LineChart, badge: 'New' },
   { href: '/orders', label: 'Orders & Fulfillment', icon: ShoppingCart, badge: 'Active' },
+  { href: '/marketing', label: 'Marketing Overview', icon: Megaphone, badge: 'Phase 18' },
+  { href: '/marketing/campaigns', label: 'Campaign Studio', icon: Radio },
+  { href: '/marketing/workflows', label: 'Automation Workflows', icon: GitFork },
+  { href: '/marketing/abandoned-carts', label: 'Cart Recovery Engine', icon: RotateCcw },
+  { href: '/marketing/segments', label: 'Customer Segments', icon: Users },
+  { href: '/marketing/logs', label: 'Delivery Logs & Telemetry', icon: FileClock },
+  { href: '/marketing/providers', label: 'Communication Providers', icon: Settings },
   { href: '/products', label: 'Catalog & Products', icon: Package },
   { href: '/inventory', label: 'Inventory & Thresholds', icon: Boxes },
   { href: '/warehouses', label: 'Multi-Warehouse Hubs', icon: Warehouse },

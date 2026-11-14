@@ -98,3 +98,20 @@
   - Features 66–80: Enterprise Engineering (Redis Caching, BullMQ Queues, OpenAPI v3/Swagger Docs, PWA Manifest, Vitest & Playwright Suites, Idempotency, Atomic Stock Locks)
   - Features 81–100: Advanced Business Features (Live Video Shopping, Membership Tiers, Multi-Currency INR/USD/EUR/GBP/AED, Multi-Warehouse Hubs, Dynamic Feature Flags, Marketplace Vendors)
 
+## 10. Phase 18: Customer Engagement & Omnichannel Marketing Automation
+- [x] Omnichannel Notification Dispatcher supporting Web Push, Email, SMS, WhatsApp, and In-App
+- [x] Service Worker (`/sw.js`) and VAPID key exchange for native Web Push
+- [x] Soft permission prompt banner (`PushPermissionPrompt.tsx`) with non-intrusive opt-in UX
+- [x] Customer Notification Center (`/account/notifications`) with unread badge and mark-all-read
+- [x] Customer Preference & Consent controls (`/account/notifications/preferences`) with channel toggles
+- [x] Indian Quiet Hours enforcement (22:00 - 08:00 IST) and promotional frequency cap (2/day)
+- [x] 5-Stage Abandoned Cart Recovery state machine (5m, 30m, 24h, 48h, 72h) with purchase halting
+- [x] Admin Campaign Studio (`/marketing/campaigns` & `/marketing/campaigns/new`) with live client preview
+- [x] Visual Automation Workflow Builder (`/marketing/workflows/builder`) with DAG validation
+- [x] Customer Segmentation Engine (`/marketing/segments`) with real-time audience calculation
+- [x] Communication Provider Gateway (`/marketing/providers`) with safe `[SIMULATED - SANDBOX]` mode
+- [x] Delivery Telemetry Logs (`/marketing/logs`) with carrier idempotency keys and receipt tracking
+- [x] Comprehensive automated test suite (`tests/unit/marketing-automation.test.ts`, 25/25 passing)
+- [x] Complete technical documentation suite (8 guides in `/docs`)
+
+

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShoppingBag, Heart, Search, Check, ShieldCheck, ArrowRight, X, Truck, Camera, Sparkles, Video, Crown, Scale, Gift } from 'lucide-react';
+import { ShoppingBag, Heart, Search, Check, ShieldCheck, ArrowRight, X, Truck, Camera, Sparkles, Video, Crown, Scale, Gift, Bell } from 'lucide-react';
 import VisualSearchModal from '../components/search/VisualSearchModal';
 
 interface ProductItem {
@@ -191,6 +191,19 @@ export default function StorefrontHomePage() {
                 className="pl-9 pr-4 py-1.5 text-xs bg-[#FAFAF8] border border-[#E8E8E4] rounded-full focus:outline-none focus:border-[#1A1A2E] w-48 transition"
               />
             </div>
+
+            {/* Notification Bell */}
+            <a
+              href="/account/notifications"
+              className="relative p-2 border border-[#E8E8E4] rounded-full hover:bg-gray-100 transition text-[#1A1A2E]"
+              title="Notification Center"
+              aria-label="Notification Center"
+            >
+              <Bell className="w-4 h-4" />
+              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#E8C547] text-[#1A1A2E] text-[9px] font-bold flex items-center justify-center">
+                2
+              </span>
+            </a>
 
             <button
               onClick={() => setCartOpen(true)}

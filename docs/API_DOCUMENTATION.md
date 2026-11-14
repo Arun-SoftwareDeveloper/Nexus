@@ -218,3 +218,30 @@
 | `/api/admin/finance` | `GET` | `admin` | State-wise GST distribution (CGST/SGST vs IGST) |
 | `/api/admin/audit` | `GET` | `superadmin` | Immutable security audit ledger |
 | `/api/admin/settings` | `GET`, `POST` | `superadmin` | Store settings, shipping fees, COD ceilings |
+
+---
+
+## 5. Marketing Automation & Customer Engagement APIs (`/api/notifications`, `/api/admin/marketing/*`)
+
+### Storefront APIs:
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/notifications` | `GET` | Fetch customer notification history and live unread badge count |
+| `/api/notifications` | `PATCH` | Mark specific notification or all notifications as read |
+| `/api/notifications/preferences` | `GET`, `PUT` | Retrieve or update granular channel consent and quiet hours |
+| `/api/notifications/push/subscribe` | `POST`, `DELETE` | Register or deactivate client Web Push endpoint & VAPID keys |
+| `/api/notifications/push/public-key` | `GET` | Retrieve server VAPID public key for Service Worker subscription |
+
+### Admin Marketing APIs:
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/admin/marketing/overview` | `GET` | Consolidated marketing KPI metrics: delivery rates, CTR, conversion rates, and recovered revenue |
+| `/api/admin/marketing/campaigns` | `GET`, `POST` | List all campaigns or create a new campaign with audience estimate |
+| `/api/admin/marketing/campaigns/:id` | `GET`, `PUT`, `DELETE` | Manage campaign details |
+| `/api/admin/marketing/campaigns/:id` | `POST` | Execute campaign broadcast, trigger test-send, pause, resume, or cancel |
+| `/api/admin/marketing/workflows` | `GET`, `POST` | List and update visual DAG automation workflows |
+| `/api/admin/marketing/segments` | `GET`, `POST` | Manage customer cohorts with AND/OR filter criteria |
+| `/api/admin/marketing/abandoned-carts` | `GET`, `POST` | Monitor inactive carts and trigger manual recovery stage advancement |
+| `/api/admin/marketing/providers` | `GET`, `POST` | Configure communication gateways and toggle simulation sandbox mode |
+| `/api/admin/marketing/logs` | `GET` | Query message delivery receipts, status codes, and carrier telemetry |
+

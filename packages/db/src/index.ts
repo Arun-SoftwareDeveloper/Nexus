@@ -63,3 +63,15 @@ export * from './models/Warehouse';
 export * from './models/Vendor';
 export * from './models/LiveShoppingEvent';
 export * from './models/FeatureFlag';
+export * from './models/Notification';
+export * from './models/PushSubscription';
+export * from './models/NotificationPreference';
+export * from './models/Campaign';
+export * from './models/CampaignDelivery';
+export * from './models/AutomationWorkflow';
+export * from './models/WorkflowExecution';
+export * from './models/CustomerSegment';
+export * from './models/AbandonedCart';
+export * from './models/CommunicationProvider';
+export * from './models/ConsentRecord';
+
