@@ -30,6 +30,8 @@ import {
   FileSpreadsheet,
   ShieldCheck,
   TrendingUp,
+  FileCheck2,
+  Sparkles,
 } from 'lucide-react';
 
 interface AdminShellProps {
@@ -42,6 +44,8 @@ interface AdminShellProps {
 const NAV_ITEMS = [
   { href: '/', label: 'Operations Dashboard', icon: LayoutDashboard },
   { href: '/ceo-dashboard', label: 'CEO Command Dashboard', icon: LineChart, badge: 'Phase 19' },
+  { href: '/ai-copilot', label: 'AI Business Copilot', icon: Sparkles, badge: 'Agent' },
+  { href: '/approvals', label: 'Approval Workflows', icon: FileCheck2, badge: 'Gate' },
   { href: '/analytics/sales', label: 'Sales Velocity & Margin', icon: TrendingUp },
   { href: '/orders', label: 'Orders & Fulfillment', icon: ShoppingCart, badge: 'Active' },
   { href: '/orders/returns', label: 'Reverse Logistics & Returns', icon: RotateCcw },

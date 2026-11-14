@@ -25,6 +25,7 @@ export default function AdminUsersManagementPage() {
   const [lastName, setLastName] = useState('');
   const [role, setRole] = useState('admin');
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const fetchUsers = () => {
     setLoading(true);
@@ -52,16 +53,17 @@ export default function AdminUsersManagementPage() {
       const data = await res.json();
       if (data.success) {
         setShowModal(false);
+        setFormError(null);
         setEmail('');
         setPassword('');
         setFirstName('');
         setLastName('');
         fetchUsers();
       } else {
-        alert(data.error || 'Failed to create admin');
+        setFormError(data.error || 'Failed to create admin.');
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setFormError(err.message || 'Network error.');
     } finally {
       setSubmitting(false);
     }
@@ -252,6 +254,13 @@ export default function AdminUsersManagementPage() {
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-200">
             <h3 className="text-base font-bold text-[#1A1A2E]">Provision Administrative Operator</h3>
             <p className="text-xs text-gray-500 mt-1">Configure email, credentials, and access privilege tier.</p>
+
+            {formError && (
+              <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-1.5 font-medium">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{formError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleCreate} className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">

@@ -12,4 +12,6 @@ export * from './modules/abandoned-cart.service';
 export * from './modules/customer-segmentation.service';
 export * from './modules/campaign.service';
 export * from './modules/automation.engine';
+export * from './modules/approval.service';
+export * from './modules/event-bus.service';
 

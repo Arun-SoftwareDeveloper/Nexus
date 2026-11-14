@@ -81,6 +81,7 @@ const INITIAL_ORDERS: OrderItemAdmin[] = [
 export default function AdminDashboardPage() {
   const [orders, setOrders] = useState<OrderItemAdmin[]>(INITIAL_ORDERS);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const handleDispatchOrder = (orderNumber: string) => {
     const awb = `SR-${Math.floor(1000000 + Math.random() * 9000000)}`;
@@ -91,7 +92,8 @@ export default function AdminDashboardPage() {
           : o
       )
     );
-    alert(`AWB Generated via Shiprocket: ${awb} for Order ${orderNumber}`);
+    setToastMessage(`✓ AWB ${awb} generated via Shiprocket for Order ${orderNumber}`);
+    setTimeout(() => setToastMessage(null), 4000);
   };
 
   const filteredOrders =
@@ -104,6 +106,13 @@ export default function AdminDashboardPage() {
       title="Operations Command Console"
       subtitle="Real-time multi-channel telemetry, inventory safety, and fulfillment pipelines."
     >
+      {toastMessage && (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-sm animate-in fade-in">
+          <span>{toastMessage}</span>
+          <button onClick={() => setToastMessage(null)} className="text-emerald-600 hover:text-emerald-900 font-bold">✕</button>
+        </div>
+      )}
+
       {/* Telemetry Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
@@ -255,7 +264,10 @@ export default function AdminDashboardPage() {
                       </button>
                     )}
                     <button
-                      onClick={() => alert(`Downloading verified Tax Invoice for ${ord.orderNumber}...`)}
+                      onClick={() => {
+                        setToastMessage(`✓ Generating official GST Tax Invoice PDF for ${ord.orderNumber}...`);
+                        setTimeout(() => setToastMessage(null), 3500);
+                      }}
                       className="px-2.5 py-1 bg-white border border-[#E8E8E4] hover:bg-gray-100 rounded-lg text-xs font-medium text-gray-700 transition"
                       title="Download Invoice"
                     >

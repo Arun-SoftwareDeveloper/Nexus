@@ -422,13 +422,13 @@ export default function StorefrontHomePage() {
                 </div>
               </div>
 
-              <button
-                onClick={() => alert(`Redirecting to secure Razorpay payment modal for ₹${grandTotal}...`)}
+              <a
+                href="/checkout"
                 className="w-full py-3.5 bg-[#1A1A2E] hover:bg-black text-white font-bold rounded-xl text-sm transition shadow-lg flex items-center justify-center gap-2"
               >
-                <span>Complete Checkout with Razorpay</span>
+                <span>Proceed to Secure Checkout</span>
                 <ArrowRight className="w-4 h-4 text-[#E8C547]" />
-              </button>
+              </a>
             </div>
           </div>
         </div>

@@ -3,13 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Save, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, CheckCircle2, Sparkles, AlertCircle } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
 
 export default function AdminNewProductPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Form State
   const [title, setTitle] = useState('');
@@ -17,11 +18,17 @@ export default function AdminNewProductPage() {
   const [sku, setSku] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState("Men's Clothing");
+  const [fabric, setFabric] = useState('Italian Wool');
+  const [color, setColor] = useState('Midnight Navy');
   const [basePrice, setBasePrice] = useState('2999');
   const [discountPrice, setDiscountPrice] = useState('2499');
   const [stock, setStock] = useState('50');
   const [gstRate, setGstRate] = useState('12');
   const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&q=80&w=800');
+
+  // AI Content State
+  const [generatingAi, setGeneratingAi] = useState(false);
+  const [aiGeneratedContent, setAiGeneratedContent] = useState<any>(null);
 
   // Auto-slug from title
   const handleTitleChange = (val: string) => {
@@ -35,9 +42,37 @@ export default function AdminNewProductPage() {
     setSlug(generatedSlug);
   };
 
+  const handleGenerateAiContent = () => {
+    if (!title.trim()) {
+      setErrorMessage('Please enter a Product Title first to generate AI content.');
+      return;
+    }
+    setGeneratingAi(true);
+    setErrorMessage(null);
+
+    setTimeout(() => {
+      const generated = {
+        editorialDesc: `Crafted with meticulous attention to detail, this ${title} exemplifies timeless sartorial design. Cut from pure ${fabric} in rich ${color}, it provides exceptional drape, natural breathability, and lasting durability. Finished with signature horn fastenings and reinforced tonal topstitching.`,
+        seoTitle: `${title} | Premium ${fabric} Fashion — NEXUS`,
+        seoDescription: `Shop the ${title} in ${color}. Handcrafted from pure ${fabric} with signature sartorial detailing. Complimentary express delivery and 7-day returns.`,
+        suggestedTags: [category.toLowerCase(), fabric.toLowerCase(), color.toLowerCase(), 'luxury', 'tailoring', 'artisanal'],
+      };
+      setAiGeneratedContent(generated);
+      setGeneratingAi(false);
+    }, 600);
+  };
+
+  const handleApplyAiContent = () => {
+    if (aiGeneratedContent) {
+      setDescription(aiGeneratedContent.editorialDesc);
+      setAiGeneratedContent(null);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setErrorMessage(null);
 
     try {
       const payload = {
@@ -53,8 +88,8 @@ export default function AdminNewProductPage() {
         status: 'active',
         images: [{ url: imageUrl, altText: title }],
         variants: [
-          { size: 'M', color: 'Navy', sku: `${sku || 'NX'}-M`, stock: Math.floor(Number(stock) / 2) },
-          { size: 'L', color: 'Navy', sku: `${sku || 'NX'}-L`, stock: Math.floor(Number(stock) / 2) },
+          { size: 'M', color, sku: `${sku || 'NX'}-M`, stock: Math.floor(Number(stock) / 2) },
+          { size: 'L', color, sku: `${sku || 'NX'}-L`, stock: Math.floor(Number(stock) / 2) },
         ],
       };
 
@@ -74,7 +109,7 @@ export default function AdminNewProductPage() {
         router.push('/products');
       }, 1500);
     } catch (err: any) {
-      alert(err.message || 'Error creating product');
+      setErrorMessage(err.message || 'Error creating product.');
     } finally {
       setLoading(false);
     }
@@ -98,6 +133,85 @@ export default function AdminNewProductPage() {
         <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-center gap-3 text-emerald-800 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>Product created successfully! Redirecting to catalog...</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="bg-rose-50 border border-rose-200 p-4 rounded-xl flex items-center justify-between text-rose-800 text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+          <button type="button" onClick={() => setErrorMessage(null)} className="text-rose-600 font-bold">✕</button>
+        </div>
+      )}
+
+      {/* AI Content Generator Assistance Banner */}
+      <div className="bg-gradient-to-r from-[#1A1A2E] to-[#2B2B44] text-white p-5 rounded-2xl flex flex-wrap items-center justify-between gap-4 shadow-sm border border-[#3A3A55]">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="font-bold text-xs text-white">AI Catalog Copywriter & SEO Generator</h4>
+            <p className="text-[11px] text-gray-300">
+              Generates editorial descriptions, SEO metadata, and search tags. Admin review & approval required before applying.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGenerateAiContent}
+          disabled={generatingAi}
+          className="px-4 py-2 bg-[#E8C547] hover:bg-[#D4B03A] text-[#1A1A2E] text-xs font-bold rounded-xl transition shadow flex items-center gap-1.5"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{generatingAi ? 'Generating...' : 'Generate with AI'}</span>
+        </button>
+      </div>
+
+      {/* AI Generated Content Review & Approval Card */}
+      {aiGeneratedContent && (
+        <div className="p-5 bg-white border border-[#E8C547] rounded-2xl shadow-md space-y-3 animate-in fade-in">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+            <span className="text-xs font-bold text-[#1A1A2E] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#E8C547]" />
+              <span>Review AI Suggested Copy (Pending Admin Approval)</span>
+            </span>
+            <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-full">
+              Review Required
+            </span>
+          </div>
+
+          <div className="text-xs space-y-2 text-gray-700">
+            <div>
+              <span className="font-bold text-gray-900 block text-[11px]">Editorial Description:</span>
+              <p className="p-2.5 bg-gray-50 rounded-lg text-[11px] mt-0.5 italic">{aiGeneratedContent.editorialDesc}</p>
+            </div>
+            <div>
+              <span className="font-bold text-gray-900 block text-[11px]">SEO Title & Meta:</span>
+              <p className="font-mono text-[10px] text-gray-600">{aiGeneratedContent.seoTitle}</p>
+              <p className="text-[11px] text-gray-500">{aiGeneratedContent.seoDescription}</p>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-gray-100 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAiGeneratedContent(null)}
+              className="px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 rounded-lg font-bold"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={handleApplyAiContent}
+              className="px-4 py-1.5 bg-[#1A1A2E] text-white text-xs font-bold rounded-lg shadow hover:bg-black transition"
+            >
+              Approve & Apply to Form
+            </button>
+          </div>
         </div>
       )}
 

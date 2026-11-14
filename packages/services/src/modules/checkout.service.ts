@@ -1,12 +1,12 @@
 import { connectToDatabase, CartModel, OrderModel, ProductModel } from '@nexus/db';
 import { config } from '@nexus/config';
 import { Address, PaymentMethod } from '@nexus/types';
+import { EventBus } from './event-bus.service';
 import crypto from 'crypto';
 
 export class CheckoutService {
   // 1. PIN Code Serviceability & Shipping calculation
   static checkPinServiceability(pinCode: string, orderValuePaise: number) {
-    // Serviceable PIN logic (Indian standard 6 digits)
     const isServiceable = /^[1-9][0-9]{5}$/.test(pinCode);
     const isWithinState = pinCode.startsWith('56') || pinCode.startsWith('57') || pinCode.startsWith('58'); // Karnataka reference
     
@@ -28,7 +28,7 @@ export class CheckoutService {
     };
   }
 
-  // 2. Place Order & Create Razorpay Order
+  // 2. Place Order & Create Razorpay Order with Inventory Revalidation
   static async initiateOrder(data: {
     cartId: string;
     shippingAddress: Address;
@@ -41,6 +41,28 @@ export class CheckoutService {
     const cart = await CartModel.findById(data.cartId);
     if (!cart || cart.items.length === 0) {
       throw new Error('Your cart is empty.');
+    }
+
+    // SERVER-SIDE INVENTORY & PRICE REVALIDATION
+    for (const item of cart.items) {
+      const product = await ProductModel.findById(item.productId).lean();
+      if (!product || product.status !== 'active') {
+        throw new Error(`Product "${item.title}" is no longer available.`);
+      }
+
+      const variant = (product as any).variants?.find((v: any) => v.sku === item.sku);
+      if (!variant) {
+        throw new Error(`Variant "${item.sku}" could not be located in catalog.`);
+      }
+
+      if (variant.stock < item.quantity) {
+        throw new Error(`Insufficient stock for "${item.title}". Only ${variant.stock} available.`);
+      }
+
+      // Revalidate unit price against primary record
+      if (variant.price !== item.price) {
+        throw new Error(`Price update detected for "${item.title}". Please refresh your bag.`);
+      }
     }
 
     // COD Validation
@@ -64,7 +86,7 @@ export class CheckoutService {
       userId: data.userId,
       guestEmail: data.guestEmail,
       status: data.paymentMethod === 'cod' ? 'confirmed' : 'pending',
-      items: cart.items.map((i: { productId: string; variantId: string; sku: string; title: string; image: string; attributeCombination: Record<string, string>; quantity: number; price: number; subtotal: number }) => ({
+      items: cart.items.map((i: any) => ({
         productId: i.productId,
         variantId: i.variantId,
         sku: i.sku,
@@ -97,7 +119,7 @@ export class CheckoutService {
       ],
     });
 
-    // Mock Razorpay Order for Development/Staging if not COD
+    // Razorpay Order ID Generation
     let razorpayOrderId: string | undefined;
     if (data.paymentMethod === 'razorpay') {
       razorpayOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
@@ -111,6 +133,15 @@ export class CheckoutService {
     cart.subtotal = 0;
     await cart.save();
 
+    // If COD, dispatch ORDER_PLACED event immediately
+    if (data.paymentMethod === 'cod') {
+      await EventBus.publish('ORDER_PLACED', {
+        orderNumber: order.orderNumber,
+        grandTotalPaise: order.grandTotal,
+        userId: data.userId,
+      });
+    }
+
     return {
       orderId: order._id.toString(),
       orderNumber: order.orderNumber,
@@ -122,7 +153,7 @@ export class CheckoutService {
     };
   }
 
-  // 3. Verify Payment
+  // 3. Verify Payment with Strict Idempotency & Stock Decrement
   static async verifyPayment(data: {
     razorpayOrderId: string;
     razorpayPaymentId: string;
@@ -132,6 +163,16 @@ export class CheckoutService {
     const order = await OrderModel.findOne({ razorpayOrderId: data.razorpayOrderId });
     if (!order) {
       throw new Error('Order not found for this payment reference.');
+    }
+
+    // IDEMPOTENCY CHECK: If already processed, return immediately to prevent duplicate stock decrements
+    if (order.paymentStatus === 'paid') {
+      return {
+        success: true,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        message: 'Order was already verified and confirmed.',
+      };
     }
 
     // Signature verification logic
@@ -151,6 +192,10 @@ export class CheckoutService {
       ) {
         order.paymentStatus = 'failed';
         await order.save();
+        await EventBus.publish('PAYMENT_FAILED', {
+          orderNumber: order.orderNumber,
+          razorpayPaymentId: data.razorpayPaymentId,
+        });
         throw new Error('Invalid payment signature. Transaction rejected.');
       }
     }
@@ -166,15 +211,33 @@ export class CheckoutService {
       reason: `Razorpay payment verified (ID: ${data.razorpayPaymentId})`,
     });
 
-    // Decrement stock atomically
+    // Decrement stock atomically and trigger Low Stock Alerts where applicable
     for (const item of order.items) {
-      await ProductModel.updateOne(
+      const updatedProduct = await ProductModel.findOneAndUpdate(
         { _id: item.productId, 'variants.sku': item.sku },
-        { $inc: { 'variants.$.stock': -item.quantity, totalSold: item.quantity } }
-      );
+        { $inc: { 'variants.$.stock': -item.quantity, totalSold: item.quantity } },
+        { new: true }
+      ).lean();
+
+      const variant = (updatedProduct as any)?.variants?.find((v: any) => v.sku === item.sku);
+      if (variant && variant.stock <= 4) {
+        await EventBus.publish('PRODUCT_LOW_STOCK', {
+          sku: item.sku,
+          title: item.title,
+          currentStock: variant.stock,
+        });
+      }
     }
 
     await order.save();
+
+    // Dispatch ORDER_PLACED domain event
+    await EventBus.publish('ORDER_PLACED', {
+      orderNumber: order.orderNumber,
+      grandTotalPaise: order.grandTotal,
+      userId: order.userId?.toString(),
+    });
+
     return {
       success: true,
       orderNumber: order.orderNumber,

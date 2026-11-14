@@ -699,5 +699,67 @@ export interface ReturnRequestRecord {
   createdAt: string;
 }
 
+// 20. Phase 20: Enterprise Approval & Workflow Management
+export type ApprovalRequestType =
+  | 'product_deletion'
+  | 'product_price_change'
+  | 'large_discount'
+  | 'bulk_product_update'
+  | 'refund_approval'
+  | 'order_cancellation_exception'
+  | 'inventory_adjustment'
+  | 'campaign_launch'
+  | 'user_role_change'
+  | 'admin_permission_change'
+  | 'sensitive_account_action';
+
+export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
+export interface ApprovalRequestRecord {
+  id: string;
+  requestId: string;
+  requestedBy: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+  };
+  requestType: ApprovalRequestType;
+  entityReference: {
+    entityType: string;
+    entityId: string;
+    label: string;
+  };
+  currentValue?: any;
+  proposedValue: any;
+  reason: string;
+  assignedApproverRole: string;
+  assignedApproverId?: string;
+  status: ApprovalStatus;
+  approvalComments?: string;
+  reviewedBy?: {
+    id: string;
+    email: string;
+    name: string;
+  };
+  reviewedAt?: string;
+  executionResult?: {
+    success: boolean;
+    executedAt?: string;
+    details?: any;
+    error?: string;
+  };
+  auditHistory: Array<{
+    action: string;
+    actorId: string;
+    actorEmail: string;
+    timestamp: string;
+    note?: string;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+
 
 

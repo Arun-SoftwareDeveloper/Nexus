@@ -102,7 +102,15 @@ export function AiShoppingAssistant() {
 
   const toggleVoice = () => {
     if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-      alert('Voice speech recognition is supported in modern Chrome, Edge, and Safari browsers.');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now().toString(),
+          sender: 'ai',
+          text: 'Voice speech recognition is supported in Chrome, Edge, and Safari browsers. Please type your query in the box below.',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
       return;
     }
 
