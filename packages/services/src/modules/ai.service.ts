@@ -48,13 +48,13 @@ export class AiService {
         orderQuery.userId = new mongoose.Types.ObjectId(customerId);
       } else {
         // Fall back to most recent order for demo customer
-        const demoUser = await UserModel.findOne({ email: 'customer@demo.com' }).lean();
+        const demoUser: any = await UserModel.findOne({ email: 'customer@demo.com' }).lean();
         if (demoUser) {
           orderQuery.userId = demoUser._id;
         }
       }
 
-      const order = await OrderModel.findOne(orderQuery).sort({ createdAt: -1 }).lean();
+      const order: any = await OrderModel.findOne(orderQuery).sort({ createdAt: -1 }).lean();
 
       if (order) {
         const estDelivery = order.estimatedDelivery

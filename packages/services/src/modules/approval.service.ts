@@ -311,7 +311,7 @@ export class ApprovalWorkflowService {
   /**
    * List approval requests with optional status filter.
    */
-  static async listRequests(status?: string, type?: string, limit = 50) {
+  static async listRequests(status?: string, type?: string, limit = 50): Promise<any> {
     await connectToDatabase();
 
     const query: Record<string, any> = {};

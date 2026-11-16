@@ -45,7 +45,7 @@ export class CheckoutService {
 
     // SERVER-SIDE INVENTORY & PRICE REVALIDATION
     for (const item of cart.items) {
-      const product = await ProductModel.findById(item.productId).lean();
+      const product: any = await ProductModel.findById(item.productId).lean();
       if (!product || product.status !== 'active') {
         throw new Error(`Product "${item.title}" is no longer available.`);
       }

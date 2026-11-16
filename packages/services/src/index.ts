@@ -14,4 +14,5 @@ export * from './modules/campaign.service';
 export * from './modules/automation.engine';
 export * from './modules/approval.service';
 export * from './modules/event-bus.service';
+export * from './modules/agent-orchestrator.service';
 

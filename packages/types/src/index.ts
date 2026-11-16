@@ -760,6 +760,90 @@ export interface ApprovalRequestRecord {
   updatedAt: string;
 }
 
+// 21. Multi-Agent AI Platform & Enterprise Intelligence
+export type EnterpriseAgentType =
+  | 'bi'
+  | 'inventory'
+  | 'marketing'
+  | 'customer'
+  | 'product'
+  | 'security'
+  | 'operations'
+  | 'auto';
+
+export interface EnterpriseAgentAction {
+  id: string;
+  label: string;
+  actionType: string;
+  isSensitive: boolean;
+  approvalRequired?: boolean;
+  requiresMakerChecker?: boolean;
+  suggestedPayload: Record<string, any>;
+  description: string;
+}
+
+export interface EnterpriseAgentExecutionResult {
+  agentType: EnterpriseAgentType;
+  agentName: string;
+  query: string;
+  response: string;
+  confidence: number;
+  toolsUsed: string[];
+  executionTimeMs: number;
+  groundedData?: Record<string, any>;
+  suggestedActions: EnterpriseAgentAction[];
+  timestamp: string;
+}
+
+export interface InventoryIntelligenceItem {
+  id: string;
+  productId: string;
+  title: string;
+  sku: string;
+  currentStock: number;
+  unitsSold30d: number;
+  dailyVelocity: number;
+  daysOfInventoryLeft: number;
+  stockoutRisk: 'CRITICAL' | 'HIGH' | 'MODERATE' | 'HEALTHY' | 'OVERSTOCKED';
+  leadTimeDays: number;
+  recommendedReorderQty: number;
+  reorderPoint: number;
+  deadStock: boolean;
+  costPrice: number;
+  sellingPrice: number;
+}
+
+export interface CustomerIntelligenceItem {
+  id: string;
+  name: string;
+  email: string;
+  ordersCount: number;
+  totalSpent: number;
+  avgOrderValue: number;
+  lastOrderDate: string;
+  daysSinceLastOrder: number;
+  churnRisk: 'HIGH' | 'MEDIUM' | 'LOW';
+  rfmSegment: 'CHAMPION' | 'LOYAL' | 'AT_RISK' | 'HIBERNATING' | 'NEW';
+  predictedLtv: number;
+}
+
+export interface ProductPerformanceItem {
+  id: string;
+  title: string;
+  sku: string;
+  price: number;
+  unitsSold: number;
+  revenue: number;
+  viewsEstimated: number;
+  conversionRate: number;
+  returnRate: number;
+  returnCount: number;
+  avgRating: number;
+  reviewCount: number;
+  performanceTier: 'STAR' | 'OPPORTUNITY' | 'PROBLEM_CHILD' | 'STAGNANT';
+  issues: string[];
+}
+
 
 
 
