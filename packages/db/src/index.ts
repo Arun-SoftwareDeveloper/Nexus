@@ -78,4 +78,5 @@ export * from './models/Transaction';
 export * from './models/Refund';
 export * from './models/ReturnRequest';
 export * from './models/ApprovalRequest';
+export * from './models/VirtualTryOn';
 

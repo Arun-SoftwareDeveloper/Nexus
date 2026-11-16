@@ -20,6 +20,7 @@ import {
   Layers,
   X,
 } from 'lucide-react';
+import { AiFitStudio } from '@/components/AiFitStudio';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -35,6 +36,9 @@ export default function ProductDetailPage() {
   const [toastMessage, setToastMessage] = useState('Added to your shopping bag!');
   const [pinCode, setPinCode] = useState('560001');
   const [pinResult, setPinResult] = useState<string | null>(null);
+
+  // AI Virtual Try-On Studio (Phase 17)
+  const [tryOnModalOpen, setTryOnModalOpen] = useState(false);
 
   // AI Size Recommender modal state
   const [sizeModalOpen, setSizeModalOpen] = useState(false);
@@ -441,6 +445,22 @@ export default function ProductDetailPage() {
                 </button>
               </div>
               {pinResult && <p className="text-xs text-[#2D7A5F]">{pinResult}</p>}
+            </div>
+
+            {/* Prominent AI Try It On Button (Phase 17) */}
+            <div className="pt-2">
+              <button
+                onClick={() => setTryOnModalOpen(true)}
+                className="w-full py-3.5 bg-gradient-to-r from-[#1A1A2E] via-[#2A2A42] to-[#1A1A2E] hover:from-black hover:to-black text-white font-bold rounded-2xl text-sm transition shadow-md border border-[#E8C547]/50 flex items-center justify-center gap-2 group"
+              >
+                <div className="w-6 h-6 rounded-lg bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+                <span className="tracking-wide">AI Try It On</span>
+                <span className="text-[11px] text-[#E8C547] font-normal group-hover:translate-x-0.5 transition">
+                  &bull; Personalized Fit Studio →
+                </span>
+              </button>
             </div>
 
             {/* Action Buttons */}
@@ -873,6 +893,14 @@ export default function ProductDetailPage() {
           </div>
         </div>
       )}
+
+      {/* AI Fit Studio Modal (Phase 17) */}
+      <AiFitStudio
+        isOpen={tryOnModalOpen}
+        onClose={() => setTryOnModalOpen(false)}
+        product={product}
+        onAddToCart={() => handleAddToCart()}
+      />
     </div>
   );
 }

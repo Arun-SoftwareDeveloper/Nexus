@@ -50,6 +50,7 @@ const NAV_ITEMS = [
   { href: '/customers/intelligence', label: 'Customer CRM & CLV Hub', icon: Users, badge: 'AI' },
   { href: '/products/intelligence', label: 'Catalog Quality & Returns', icon: Package, badge: 'AI' },
   { href: '/notifications', label: 'Enterprise Notifications', icon: Bell, badge: 'Live' },
+  { href: '/try-on', label: 'AI Virtual Try-On Studio', icon: Sparkles, badge: 'Phase 17' },
   { href: '/analytics/sales', label: 'Sales Velocity & Margin', icon: TrendingUp },
   { href: '/orders', label: 'Orders & Fulfillment', icon: ShoppingCart, badge: 'Active' },
   { href: '/orders/returns', label: 'Reverse Logistics & Returns', icon: RotateCcw },

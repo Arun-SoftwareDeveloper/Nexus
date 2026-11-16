@@ -844,6 +844,98 @@ export interface ProductPerformanceItem {
   issues: string[];
 }
 
+// 22. Phase 17: AI Virtual Try-On Studio
+export type GarmentCategory =
+  | 'tops'
+  | 'shirts'
+  | 't-shirts'
+  | 'polo'
+  | 'jackets'
+  | 'hoodies'
+  | 'sweaters'
+  | 'dresses'
+  | 'trousers'
+  | 'jeans'
+  | 'skirts';
+
+export type TryOnGenerationStatus =
+  | 'PENDING'
+  | 'PREPARING'
+  | 'ANALYZING_POSE'
+  | 'PROCESSING_GARMENT'
+  | 'APPLYING_GARMENT'
+  | 'REFINING'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'FALLBACK_PREVIEW';
+
+export type TryOnProviderType =
+  | 'hosted_api'
+  | 'replicate_idm_vton'
+  | 'cat_vton'
+  | 'fashn_ai'
+  | 'fallback_visualizer';
+
+export interface VirtualTryOnRecord {
+  id: string;
+  jobId: string;
+  userId?: string;
+  sessionId: string;
+  productId: string;
+  productTitle: string;
+  productSku?: string;
+  garmentCategory: string;
+  selectedSize: string;
+  selectedColor?: string;
+  uploadedImageReference: string;
+  garmentImageReference: string;
+  generatedImageReference?: string;
+  provider: TryOnProviderType;
+  generationStatus: TryOnGenerationStatus;
+  stageIndex?: number;
+  stageMessage?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  isFallback: boolean;
+  processingTimeMs?: number;
+  consentGiven: boolean;
+  addedToCart?: boolean;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface VirtualTryOnAnalytics {
+  totalRequests: number;
+  completedCount: number;
+  failedCount: number;
+  fallbackCount: number;
+  successRate: number;
+  averageProcessingTimeMs: number;
+  activeProvider: string;
+  topTriedProducts: Array<{
+    productId: string;
+    title: string;
+    count: number;
+    image: string;
+  }>;
+  topCategories: Array<{
+    category: string;
+    count: number;
+  }>;
+  tryOnToCartConversionRate: number;
+}
+
+export interface VirtualTryOnConfig {
+  enabled: boolean;
+  primaryProvider: TryOnProviderType;
+  secondaryProvider?: TryOnProviderType;
+  allowFallbackToPreview: boolean;
+  maxImageSizeBytes: number;
+  retentionDays: number;
+  supportedCategories: string[];
+  requireExplicitConsent: boolean;
+}
+
 
 
 
