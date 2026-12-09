@@ -10,10 +10,50 @@ import {
   Layers,
   CheckCircle2,
 } from 'lucide-react';
-import { AiFitStudio } from '@/components/AiFitStudio';
+import { AiFitStudio, isTryOnEligible } from '@/components/AiFitStudio';
+import StoreHeader from '@/components/navigation/StoreHeader';
+import StoreFooter from '@/components/navigation/StoreFooter';
+
+const CURATED_TRIAL_APPAREL = [
+  {
+    _id: 'trial_blazer_1',
+    title: 'Double-Breasted Wool-Cashmere Blazer',
+    category: { name: "Men's Tailoring" },
+    price: 849900,
+    images: [{ url: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80' }],
+    variants: [{ sku: 'NX-BLZ-40', size: '40', color: 'Navy', price: 849900, stock: 6 }],
+  },
+  {
+    _id: 'trial_shirt_1',
+    title: 'Italian Oxford Cotton Dress Shirt',
+    category: { name: "Men's Shirts" },
+    price: 349900,
+    images: [{ url: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80' }],
+    variants: [{ sku: 'NX-SHT-M', size: 'M', color: 'Crisp White', price: 349900, stock: 12 }],
+  },
+  {
+    _id: 'trial_tee_1',
+    title: 'Supima Heavyweight Crewneck T-Shirt',
+    category: { name: 'Casual T-Shirts' },
+    price: 189900,
+    images: [{ url: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80' }],
+    variants: [{ sku: 'NX-TEE-M', size: 'M', color: 'Ivory', price: 189900, stock: 18 }],
+  },
+  {
+    _id: 'trial_knit_1',
+    title: 'Ribbed Merino Wool Oversized Turtleneck',
+    category: { name: "Women's Knitwear" },
+    price: 499900,
+    images: [{ url: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80' }],
+    variants: [{ sku: 'NX-KNT-S', size: 'S', color: 'Oatmeal', price: 499900, stock: 8 }],
+  },
+];
+
+type TrialCategoryFilter = 'ALL' | 'SHIRTS' | 'TSHIRTS' | 'BLAZERS' | 'DRESSES';
 
 export default function StandaloneTryOnPage() {
   const [products, setProducts] = useState<any[]>([]);
+  const [categoryTab, setCategoryTab] = useState<TrialCategoryFilter>('ALL');
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [studioOpen, setStudioOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -21,20 +61,50 @@ export default function StandaloneTryOnPage() {
   useEffect(() => {
     async function loadCatalog() {
       try {
-        const res = await fetch('/api/products?limit=12');
-        const data = await res.json();
-        if (data.products && data.products.length > 0) {
-          setProducts(data.products);
-          setSelectedProduct(data.products[0]);
+        const queries = ['shirt', 't-shirt', 'blazer', 'dress', 'jacket'];
+        const responses = await Promise.all(
+          queries.map((q) =>
+            fetch(`/api/products?q=${encodeURIComponent(q)}&limit=16`)
+              .then((r) => r.json())
+              .catch(() => ({}))
+          )
+        );
+
+        const mergedMap = new Map<string, any>();
+        for (const res of responses) {
+          const list = res.products || res.data || [];
+          for (const p of list) {
+            const id = String(p._id || p.id);
+            if (!mergedMap.has(id) && isTryOnEligible(p)) {
+              mergedMap.set(id, p);
+            }
+          }
         }
+
+        const eligible = Array.from(mergedMap.values());
+        const finalProducts = eligible.length > 0 ? eligible : CURATED_TRIAL_APPAREL;
+        setProducts(finalProducts);
+        setSelectedProduct(finalProducts[0]);
       } catch (e) {
-        console.warn('Failed to fetch products', e);
+        console.warn('Failed to fetch trial room apparel', e);
+        setProducts(CURATED_TRIAL_APPAREL);
+        setSelectedProduct(CURATED_TRIAL_APPAREL[0]);
       } finally {
         setLoading(false);
       }
     }
     loadCatalog();
   }, []);
+
+  const filteredProducts = products.filter((p) => {
+    if (categoryTab === 'ALL') return true;
+    const text = `${p.title || ''} ${p.category?.name || p.categoryName || p.category || ''}`.toLowerCase();
+    if (categoryTab === 'SHIRTS') return text.includes('shirt') && !text.includes('t-shirt') && !text.includes('tshirt');
+    if (categoryTab === 'TSHIRTS') return text.includes('t-shirt') || text.includes('tshirt') || text.includes('tee') || text.includes('polo');
+    if (categoryTab === 'BLAZERS') return text.includes('blazer') || text.includes('jacket') || text.includes('suit') || text.includes('coat');
+    if (categoryTab === 'DRESSES') return text.includes('dress') || text.includes('knit') || text.includes('sweater') || text.includes('kurta') || text.includes('top');
+    return true;
+  });
 
   const openStudioForProduct = (prod: any) => {
     setSelectedProduct(prod);
@@ -44,29 +114,7 @@ export default function StandaloneTryOnPage() {
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A]">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E8E8E4] px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <a href="/" className="text-gray-400 hover:text-black flex items-center gap-1 text-xs font-semibold">
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Store</span>
-            </a>
-            <div className="h-4 w-px bg-gray-200" />
-            <a href="/" className="font-serif text-xl font-bold tracking-widest text-[#1A1A2E]">
-              NEXUS
-            </a>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#E8C547]/20 text-[#1A1A2E] border border-[#E8C547]/40">
-              Personalized AI Fit Experience
-            </span>
-            <a href="/cart" className="text-xs font-bold hover:text-[#E8C547]">
-              Bag
-            </a>
-          </div>
-        </div>
-      </header>
+      <StoreHeader />
 
       {/* Hero Banner */}
       <section className="bg-gradient-to-b from-white to-[#FAFAF8] border-b border-[#E8E8E4] px-6 py-12">
@@ -89,23 +137,51 @@ export default function StandaloneTryOnPage() {
 
       {/* Select Garment Section */}
       <main className="max-w-7xl mx-auto px-6 py-12 space-y-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-serif text-xl font-bold text-[#1A1A2E]">Choose a Garment to Try On</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Select any piece below to launch the interactive 3-panel Fit Studio.
+              Showing wearable apparel only (shirts, t-shirts, blazers, jackets &amp; dresses) for the Virtual Trial Room.
             </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-white border border-[#E8E8E4] p-1 rounded-xl text-xs overflow-x-auto">
+            {(
+              [
+                { id: 'ALL', label: 'All Apparel' },
+                { id: 'SHIRTS', label: 'Shirts' },
+                { id: 'TSHIRTS', label: 'T-Shirts' },
+                { id: 'BLAZERS', label: 'Blazers & Jackets' },
+                { id: 'DRESSES', label: 'Dresses & Knitwear' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setCategoryTab(tab.id)}
+                className={`px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap transition ${
+                  categoryTab === tab.id
+                    ? 'bg-[#1A1A2E] text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {loading ? (
           <div className="py-20 text-center">
             <RotateCw className="w-8 h-8 text-[#1A1A2E] animate-spin mx-auto mb-2" />
-            <p className="text-xs text-gray-400">Loading catalog garments...</p>
+            <p className="text-xs text-gray-400">Loading trial room garments...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="py-16 text-center bg-white rounded-2xl border border-[#E8E8E4] text-xs text-gray-500">
+            No garments found in this category tab. Try switching to <strong>All Apparel</strong>.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {products.map((prod) => {
+          <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {filteredProducts.map((prod) => {
               const image =
                 prod.images?.[0]?.url ||
                 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80';
@@ -163,6 +239,8 @@ export default function StandaloneTryOnPage() {
           product={selectedProduct}
         />
       )}
+
+      <StoreFooter />
     </div>
   );
 }

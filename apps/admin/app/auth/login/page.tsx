@@ -67,9 +67,13 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-[#1A1A2E] text-white flex flex-col justify-between p-6">
       <header className="flex justify-between items-center max-w-7xl mx-auto w-full">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#E8C547] text-[#1A1A2E] font-bold flex items-center justify-center">N</div>
-          <span className="font-bold text-base tracking-wider">NEXUS OPS</span>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/images/nexus-logo.jpg"
+            alt="NEXUS"
+            className="h-9 w-auto rounded-lg object-contain"
+          />
+          <span className="text-[11px] font-bold tracking-widest text-gray-400 uppercase">OPS</span>
         </div>
         <span className="text-xs text-gray-400">Enterprise Administration Gateway</span>
       </header>

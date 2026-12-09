@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nexus-config
+  namespace: nexus-dev
+data:
+  NODE_ENV: "production"
+  APP_BRAND_NAME: "NEXUS"
+  APP_DEFAULT_CURRENCY: "INR"
+  REDIS_URL: "redis://nexus-redis:6379"
+  FREE_SHIPPING_THRESHOLD: "999"
+  WITHIN_STATE_SHIPPING_FEE: "49"
+  OTHER_STATE_SHIPPING_FEE: "99"
+  COD_MAX_LIMIT: "5000"
+  RETURN_WINDOW_DAYS: "7"
+  SMTP_HOST: "smtp.gmail.com"
+  SMTP_PORT: "465"

@@ -57,6 +57,7 @@ export interface IOrder extends Document {
   cancellationReason?: string;
   returnWindowExpiry?: Date;
   invoiceUrl?: string;
+  tenantId?: string;
   statusHistory: IOrderStatusHistory[];
   notes: Array<{ text: string; authorId: string; createdAt: Date }>;
   createdAt: Date;
@@ -135,6 +136,7 @@ const OrderSchema = new Schema<IOrder>(
     cancellationReason: { type: String },
     returnWindowExpiry: { type: Date },
     invoiceUrl: { type: String },
+    tenantId: { type: String, default: 'nexus', index: true },
     statusHistory: [
       {
         status: { type: String, required: true },
@@ -154,5 +156,11 @@ const OrderSchema = new Schema<IOrder>(
   },
   { timestamps: true }
 );
+
+// High-performance indexes for order lifecycle, customer order history, and multi-tenant reporting
+OrderSchema.index({ userId: 1, createdAt: -1 });
+OrderSchema.index({ tenantId: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ status: 1, createdAt: -1 });
+OrderSchema.index({ paymentStatus: 1, createdAt: -1 });
 
 export const OrderModel = mongoose.models.Order || mongoose.model<IOrder>('Order', OrderSchema);

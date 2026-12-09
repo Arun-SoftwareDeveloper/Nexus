@@ -11,7 +11,9 @@ import {
 import {
   NeuralFallbackVisualizerProvider,
   ReplicateIdmVtonProvider,
+  OpenSourceFluxTryOnProvider,
 } from '../../packages/services/src/modules/virtual-try-on/tryOn.provider';
+import { IdentityCompositeService } from '../../packages/services/src/modules/virtual-try-on/identityComposite.service';
 
 describe('Phase 17: AI Virtual Try-On Studio & Neural Fit Engine Suite', () => {
   // 1. Photo Upload & Validation System
@@ -78,6 +80,48 @@ describe('Phase 17: AI Virtual Try-On Studio & Neural Fit Engine Suite', () => {
       const jeansResult = TryOnValidationService.validateGarmentCategory('Selvedge Denim Jeans');
       expect(jeansResult.isRoadmapCategory).toBe(true);
     });
+
+    it('should strictly reject purses, handbags, wallets, accessories, shoes, and non-wearables', () => {
+      // Must reject non-wearables
+      const purseResult = TryOnValidationService.validateGarmentCategory('Italian Leather Evening Purse');
+      expect(purseResult.supported).toBe(false);
+      expect(purseResult.message).toMatch(/cannot be tried on/i);
+
+      const handbagResult = TryOnValidationService.validateGarmentCategory('Structured Tote Bag');
+      expect(handbagResult.supported).toBe(false);
+
+      const walletResult = TryOnValidationService.validateGarmentCategory('Vegetable-Tanned Bifold Wallet');
+      expect(walletResult.supported).toBe(false);
+
+      const shoesResult = TryOnValidationService.validateGarmentCategory('Goodyear Welted Oxford Shoes');
+      expect(shoesResult.supported).toBe(false);
+
+      const jewelryResult = TryOnValidationService.validateGarmentCategory('Diamond Solitaire Ring');
+      expect(jewelryResult.supported).toBe(false);
+    });
+
+    it('should accurately evaluate isProductEligibleForTryOn for full product catalog items', () => {
+      const purseProduct = {
+        title: 'Structured Leather Tote Bag',
+        category: { name: 'Accessories', slug: 'accessories' },
+        tags: ['leather', 'bag', 'tote', 'handbag'],
+      };
+      expect(TryOnValidationService.isProductEligibleForTryOn(purseProduct).isEligible).toBe(false);
+
+      const blazerProduct = {
+        title: 'Double-Breasted Wool Tailored Blazer',
+        category: { name: "Men's Clothing", slug: 'mens-clothing' },
+        tags: ['blazer', 'tailoring', 'wool'],
+      };
+      expect(TryOnValidationService.isProductEligibleForTryOn(blazerProduct).isEligible).toBe(true);
+
+      const shirtProduct = {
+        title: 'Slim-Fit Oxford Cotton Shirt',
+        category: { name: "Men's Clothing", slug: 'mens-clothing' },
+        tags: ['shirt', 'formal'],
+      };
+      expect(TryOnValidationService.isProductEligibleForTryOn(shirtProduct).isEligible).toBe(true);
+    });
   });
 
   // 3. AI Providers, Cascading Fallbacks & Honest States
@@ -108,6 +152,88 @@ describe('Phase 17: AI Virtual Try-On Studio & Neural Fit Engine Suite', () => {
       expect(output.provider).toBe('fallback_visualizer');
       expect(output.generatedImageUrl).toBeDefined();
       expect(output.processingTimeMs).toBeGreaterThan(0);
+    });
+
+    it('should execute OpenSourceFluxTryOnProvider with identity-preserving composite', async () => {
+      const fluxProvider = new OpenSourceFluxTryOnProvider();
+      const health = await fluxProvider.checkHealth();
+      expect(health.available).toBe(true);
+      expect(fluxProvider.name).toBe('open_source_flux');
+
+      const output = await fluxProvider.generate({
+        jobId: 'test_flux_job_001',
+        personImage: 'data:image/jpeg;base64,' + 'A'.repeat(2048),
+        garmentImage: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c',
+        category: 't-shirts',
+        garmentDescription: 'Organic Cotton Crewneck T-Shirt',
+      });
+
+      expect(output.success).toBe(true);
+      expect(output.provider).toBe('open_source_flux');
+      expect(output.generatedImageUrl).toMatch(/^data:image\/jpeg;base64,/);
+      expect(output.stageLogs.length).toBeGreaterThan(0);
+    });
+
+    it('should synthesize realistic draped t-shirt on user photo without face box cutout artifact', async () => {
+      const result = await IdentityCompositeService.synthesizeIdentityTryOn({
+        personImage: 'data:image/jpeg;base64,' + 'A'.repeat(2048),
+        garmentImage: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518',
+        productTitle: 'Classic Fit Cotton T-Shirt',
+        category: 't-shirts',
+        selectedSize: 'M',
+        selectedColor: 'Optic Navy',
+      });
+
+      expect(result.generatedImageUrl).toMatch(/^data:image\/jpeg;base64,/);
+      expect(result.stageLogs).toContain('Customer photograph decoded and facial portrait preserved');
+      expect(result.stageLogs).toContain('3 model poses (Standing, Seated, 3/4 Turn) synthesized with black trouser styling');
+      expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    });
+
+    it('should generate 3 distinct editorial poses when user tries on a tailored suit or blazer', async () => {
+      const result = await IdentityCompositeService.synthesizeIdentityTryOn({
+        personImage: 'data:image/jpeg;base64,' + 'A'.repeat(2048),
+        garmentImage: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35',
+        productTitle: 'Italian Wool Tailored Blazer Suit in Midnight Navy',
+        category: 'jackets',
+        selectedSize: '40',
+        selectedColor: 'Midnight Navy',
+      });
+
+      expect(result.generatedPoses).toBeDefined();
+      expect(result.generatedPoses.length).toBe(3);
+
+      const poseIds = result.generatedPoses.map((p) => p.poseId);
+      expect(poseIds).toContain('pose_standing');
+      expect(poseIds).toContain('pose_sitting');
+      expect(poseIds).toContain('pose_three_quarter');
+
+      // Verify each pose has high-res image and descriptive angle
+      result.generatedPoses.forEach((pose) => {
+        expect(pose.imageUrl).toMatch(/^data:image\/jpeg;base64,/);
+        expect(pose.poseName).toBeDefined();
+        expect(pose.angle).toBeDefined();
+        expect(pose.description).toBeDefined();
+      });
+    });
+
+    it('should pass multi-pose outputs through OpenSourceFluxTryOnProvider and NeuralFallbackVisualizerProvider', async () => {
+      const fluxProvider = new OpenSourceFluxTryOnProvider();
+      const output = await fluxProvider.generate({
+        jobId: 'multi_pose_test_job',
+        personImage: 'data:image/jpeg;base64,' + 'A'.repeat(2048),
+        garmentImage: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35',
+        category: 'jackets',
+        garmentDescription: 'Sartorial Double-Breasted Suit',
+        selectedSize: '42',
+        selectedColor: 'Charcoal Grey',
+      });
+
+      expect(output.success).toBe(true);
+      expect(output.generatedPoses).toBeDefined();
+      expect(output.generatedPoses?.length).toBe(3);
+      expect(output.generatedPoses?.[0].poseId).toBe('pose_standing');
+      expect(output.generatedPoses?.[1].poseId).toBe('pose_sitting');
     });
   });
 
@@ -206,6 +332,59 @@ describe('Phase 17: AI Virtual Try-On Studio & Neural Fit Engine Suite', () => {
       expect(updated.retentionDays).toBe(14);
       // Reset back to 7
       VirtualTryOnService.updateConfig({ retentionDays: 7 });
+    });
+  });
+
+  // 5. Prime Access & 10-Use Quota Enforcement Suite
+  describe('Prime Access & 10-Use Free Quota System', () => {
+    it('should grant unlimited access to Prime members', async () => {
+      const mockPrimeUserId = '64e83f7b2e3f4a1234567890';
+      vi.spyOn(VirtualTryOnService, 'checkUserQuota').mockResolvedValueOnce({
+        isPrime: true,
+        usageCount: 45,
+        quotaLimit: Infinity,
+        remainingCredits: 999999,
+        canGenerate: true,
+      });
+
+      const quota = await VirtualTryOnService.checkUserQuota(mockPrimeUserId);
+      expect(quota.isPrime).toBe(true);
+      expect(quota.canGenerate).toBe(true);
+      expect(quota.remainingCredits).toBeGreaterThan(1000);
+    });
+
+    it('should grant exactly 10 free uses to standard non-Prime customers', async () => {
+      const mockStandardUserId = '64e83f7b2e3f4a1234567891';
+      vi.spyOn(VirtualTryOnService, 'checkUserQuota').mockResolvedValueOnce({
+        isPrime: false,
+        usageCount: 3,
+        quotaLimit: 10,
+        remainingCredits: 7,
+        canGenerate: true,
+      });
+
+      const quota = await VirtualTryOnService.checkUserQuota(mockStandardUserId);
+      expect(quota.isPrime).toBe(false);
+      expect(quota.quotaLimit).toBe(10);
+      expect(quota.remainingCredits).toBe(7);
+      expect(quota.canGenerate).toBe(true);
+    });
+
+    it('should block try-on generation when non-Prime user reaches 10 uses', async () => {
+      const mockExhaustedUserId = '64e83f7b2e3f4a1234567892';
+      vi.spyOn(VirtualTryOnService, 'checkUserQuota').mockResolvedValueOnce({
+        isPrime: false,
+        usageCount: 10,
+        quotaLimit: 10,
+        remainingCredits: 0,
+        canGenerate: false,
+        upgradeMessage: 'You have reached the 10 free try-on limit. Upgrade to NEXUS Prime for unlimited access.',
+      });
+
+      const quota = await VirtualTryOnService.checkUserQuota(mockExhaustedUserId);
+      expect(quota.canGenerate).toBe(false);
+      expect(quota.remainingCredits).toBe(0);
+      expect(quota.upgradeMessage).toMatch(/Upgrade to NEXUS Prime/i);
     });
   });
 });

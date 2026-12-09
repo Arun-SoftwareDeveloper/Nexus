@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthService } from '@nexus/services';
+import { AuthUtils } from '@nexus/auth-utils';
 import { adminLoginSchema } from '@nexus/validators';
 
 export async function POST(req: NextRequest) {
@@ -9,10 +10,16 @@ export async function POST(req: NextRequest) {
 
     const result = await AuthService.loginAdmin(validated.email, validated.password);
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
       data: result,
     });
+
+    if (result?.accessToken) {
+      res.cookies.set('accessToken', result.accessToken, AuthUtils.getCookieConfig(false));
+    }
+
+    return res;
   } catch (error: any) {
     return NextResponse.json(
       {
@@ -25,4 +32,11 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
+}
+
+export async function DELETE() {
+  const res = NextResponse.json({ success: true, message: 'Logged out' });
+  res.cookies.delete('accessToken');
+  res.cookies.delete('refreshToken');
+  return res;
 }

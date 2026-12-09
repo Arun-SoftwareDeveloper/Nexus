@@ -12,7 +12,7 @@ export default function AdminRootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -21,7 +21,7 @@ export default function AdminRootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-[#F8F9FA] text-[#1A1A1A]">
+      <body className="min-h-screen bg-[#F8F9FA] text-[#1A1A1A]" suppressHydrationWarning>
         {children}
       </body>
     </html>

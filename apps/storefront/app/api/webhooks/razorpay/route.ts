@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { connectToDatabase, OrderModel, ProductModel } from '@nexus/db';
+import { connectToDatabase, OrderModel, ProductModel, IdempotencyKeyModel, OutboxEventModel } from '@nexus/db';
 import { config } from '@nexus/config';
 
 export async function POST(req: NextRequest) {
@@ -31,6 +31,27 @@ export async function POST(req: NextRequest) {
     console.log(`[Razorpay Webhook Event]: ${event.event}`);
 
     await connectToDatabase();
+
+    // 1b. Webhook Event Deduplication (at-least-once webhook delivery protection)
+    const paymentEntityId = event.payload?.payment?.entity?.id || event.payload?.order?.entity?.id || '';
+    const webhookEventId =
+      req.headers.get('x-razorpay-event-id') ||
+      (event.event && paymentEntityId ? `${event.event}:${paymentEntityId}` : '');
+
+    if (webhookEventId) {
+      try {
+        await IdempotencyKeyModel.create({
+          scope: 'razorpay_webhook',
+          key: webhookEventId,
+          status: 'COMPLETED',
+        });
+      } catch (dupErr: any) {
+        if (dupErr?.code === 11000) {
+          return NextResponse.json({ success: true, deduplicated: true });
+        }
+        throw dupErr;
+      }
+    }
 
     // 2. Handle payment captured
     if (event.event === 'payment.captured' || event.event === 'order.paid') {

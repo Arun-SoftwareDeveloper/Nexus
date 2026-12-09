@@ -9,6 +9,13 @@ export interface IAdminUser extends Document {
   role: AdminRole;
   permissions: Permission[];
   isActive: boolean;
+  approvalStatus: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  rejectionReason?: string;
+  approvedBy?: string;
+  approvedAt?: Date;
+  isOwner?: boolean;
+  tenantId?: string; // 'nexus' (Platform Owner) or tenantId (e.g. 'trends')
+  tenantRole?: string; // e.g. 'PLATFORM_SUPER_ADMIN', 'TENANT_OWNER', 'PRODUCT_MANAGER'
   isMfaEnabled: boolean;
   mfaSecret?: string;
   mfaBackupCodes: string[];
@@ -30,6 +37,9 @@ const AdminUserSchema = new Schema<IAdminUser>(
       enum: [
         'superadmin',
         'admin',
+        'operations_admin',
+        'logistics_manager',
+        'regional_manager',
         'store_admin',
         'product_manager',
         'inventory_manager',
@@ -43,7 +53,19 @@ const AdminUserSchema = new Schema<IAdminUser>(
       index: true,
     },
     permissions: [{ type: String }],
-    isActive: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: false },
+    approvalStatus: {
+      type: String,
+      enum: ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'],
+      default: 'PENDING_APPROVAL',
+      index: true,
+    },
+    rejectionReason: { type: String },
+    approvedBy: { type: String },
+    approvedAt: { type: Date },
+    isOwner: { type: Boolean, default: false },
+    tenantId: { type: String, default: 'nexus', index: true },
+    tenantRole: { type: String, default: 'PLATFORM_SUPER_ADMIN', index: true },
     isMfaEnabled: { type: Boolean, default: false },
     mfaSecret: { type: String },
     mfaBackupCodes: [{ type: String }],

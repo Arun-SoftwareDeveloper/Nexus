@@ -94,22 +94,66 @@ export default function VisualSearchModal({ isOpen, onClose }: VisualSearchModal
         </div>
 
         {!selectedImage ? (
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-[#D4D4D0] hover:border-[#1A1A2E] rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer bg-[#FAFAF8] transition group"
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleImageUpload}
-              accept="image/*"
-              className="hidden"
-            />
-            <div className="w-14 h-14 rounded-full bg-white shadow-md flex items-center justify-center text-gray-600 group-hover:scale-110 transition mb-3">
-              <Upload className="w-6 h-6 text-[#1A1A2E]" />
+          <div className="space-y-4">
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="border-2 border-dashed border-[#D4D4D0] hover:border-[#1A1A2E] rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer bg-[#FAFAF8] transition group"
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleImageUpload}
+                accept="image/*"
+                className="hidden"
+              />
+              <div className="w-14 h-14 rounded-full bg-white shadow-md flex items-center justify-center text-gray-600 group-hover:scale-110 transition mb-3">
+                <Upload className="w-6 h-6 text-[#1A1A2E]" />
+              </div>
+              <p className="text-sm font-bold text-[#1A1A2E]">Drop your image here or click to browse</p>
+              <p className="text-xs text-gray-400 mt-1">Supports PNG, JPG, WebP up to 10MB</p>
             </div>
-            <p className="text-sm font-bold text-[#1A1A2E]">Drop your image here or click to browse</p>
-            <p className="text-xs text-gray-400 mt-1">Supports PNG, JPG, WebP up to 10MB</p>
+
+            {/* Quick Sample Presets */}
+            <div className="pt-2">
+              <span className="text-xs font-semibold text-gray-600 mb-2 block">
+                Or try with a sample curated aesthetic:
+              </span>
+              <div className="grid grid-cols-3 gap-3">
+                {[
+                  {
+                    name: 'Tailored Sartorial Navy',
+                    img: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&q=80&w=400',
+                  },
+                  {
+                    name: 'Oversized Cashmere Knit',
+                    img: 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&q=80&w=400',
+                  },
+                  {
+                    name: 'Pleated Charcoal Trousers',
+                    img: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&q=80&w=400',
+                  },
+                ].map((sample, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setSelectedImage(sample.img);
+                      runVisualSearch();
+                    }}
+                    className="p-2 border border-[#E8E8E4] rounded-xl bg-[#FAFAF8] hover:bg-white hover:border-[#1A1A2E] transition text-left flex items-center gap-2.5 group"
+                  >
+                    <img
+                      src={sample.img}
+                      alt={sample.name}
+                      className="w-10 h-10 object-cover rounded-lg shrink-0 group-hover:scale-105 transition"
+                    />
+                    <span className="text-[11px] font-semibold text-[#1A1A2E] leading-tight line-clamp-2">
+                      {sample.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">

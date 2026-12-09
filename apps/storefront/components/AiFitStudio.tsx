@@ -24,6 +24,66 @@ import {
 } from 'lucide-react';
 import { VirtualTryOnRecord, GarmentCategory } from '@nexus/types';
 
+/**
+ * Universal Category Eligibility Helper for AI Virtual Try-On
+ * Strictly filters out non-wearables (purses, handbags, wallets, accessories, shoes, jewelry).
+ * Only returns true for genuine wearable apparel (blazers, shirts, dresses, jackets, tops).
+ */
+export function isTryOnEligible(product: any): boolean {
+  if (!product) return false;
+  const title = (product.title || '').toLowerCase();
+  const category = (
+    product.categoryId?.name ||
+    product.category?.name ||
+    product.categoryName ||
+    product.category ||
+    ''
+  ).toLowerCase();
+  const tags = Array.isArray(product.tags) ? product.tags.join(' ').toLowerCase() : '';
+  const combined = `${title} ${category} ${tags}`.trim();
+
+  // Non-wearable keywords (explicit exclusion: electronics, kitchen, books, supplements, bags, footwear, etc.)
+  const nonWearables = [
+    'purse', 'bag', 'handbag', 'tote', 'satchel', 'backpack', 'clutch', 'wallet', 'duffle',
+    'crossbody', 'pouch', 'briefcase', 'holder', 'luggage', 'shoes', 'sneaker', 'boot',
+    'heel', 'sandal', 'loafer', 'footwear', 'watch', 'smartwatch', 'timepiece', 'jewelry',
+    'jewellery', 'ring', 'necklace', 'bracelet', 'earring', 'pendant', 'belt', 'sunglasses',
+    'glasses', 'eyewear', 'cap', 'hat', 'scarf', 'tie', 'cufflink', 'socks', 'gloves',
+    'perfume', 'cologne', 'fragrance', 'mist', 'scent', 'cosmetic', 'makeup', 'skincare',
+    'decor', 'gadget', 'accessory', 'accessories',
+    'electronic', 'electronics', 'phone', 'smartphone', 'iphone', 'android', 'laptop',
+    'macbook', 'computer', 'monitor', 'keyboard', 'mouse', 'headphone', 'earphone',
+    'earbud', 'speaker', 'bluetooth', 'camera', 'television', 'tv', 'tablet', 'ipad',
+    'charger', 'cable', 'adapter', 'router', 'printer', 'console', 'gaming', 'appliance',
+    'kitchen', 'mixer', 'blender', 'grinder', 'toaster', 'kettle', 'microwave', 'oven',
+    'fridge', 'refrigerator', 'washing', 'vacuum', 'fan', 'heater', 'iron', 'lamp',
+    'furniture', 'chair', 'table', 'desk', 'sofa', 'bed', 'mattress', 'pillow', 'curtain',
+    'book', 'novel', 'paperback', 'hardcover', 'magazine', 'notebook', 'pen', 'stationery',
+    'supplement', 'protein', 'vitamin', 'capsule', 'medicine', 'shampoo', 'conditioner',
+    'lotion', 'cream', 'soap', 'toothpaste', 'toothbrush', 'dumbbell', 'yoga', 'fitness'
+  ];
+
+  if (
+    nonWearables.some((kw) => {
+      const regex = new RegExp(`\\b${kw}\\b`, 'i');
+      return regex.test(combined) || combined.includes(kw);
+    })
+  ) {
+    return false;
+  }
+
+  // Wearable apparel keywords
+  const wearables = [
+    'blazer', 'suit', 'jacket', 'coat', 'tuxedo', 'waistcoat', 'overcoat',
+    'shirt', 't-shirt', 'tshirt', 'tee', 'polo', 'top', 'blouse', 'tunic',
+    'sweater', 'cardigan', 'knitwear', 'hoodie', 'sweatshirt', 'pullover',
+    'dress', 'gown', 'jumpsuit', 'romper', 'saree', 'lehenga', 'kurta', 'sherwani',
+    'trouser', 'pant', 'chino', 'jean', 'denim', 'cargo', 'skirt'
+  ];
+
+  return wearables.some((w) => combined.includes(w));
+}
+
 interface AiFitStudioProps {
   isOpen: boolean;
   onClose: () => void;
@@ -57,6 +117,7 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
   // Generation state
   const [isGenerating, setIsGenerating] = useState(false);
   const [currentJob, setCurrentJob] = useState<VirtualTryOnRecord | null>(null);
+  const [activePoseIndex, setActivePoseIndex] = useState(0);
   const [sliderPosition, setSliderPosition] = useState(50); // 0 to 100 for before/after comparison
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -66,6 +127,23 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
   // Multiple product try-on history during session
   const [sessionHistory, setSessionHistory] = useState<VirtualTryOnRecord[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
+
+  // Prime membership & try-on quota (Prime = unlimited; Non-Prime = 10 free uses)
+  const [quota, setQuota] = useState<{
+    isPrime: boolean;
+    usageCount: number;
+    quotaLimit: number;
+    remainingCredits: number;
+    canGenerate: boolean;
+    upgradeMessage?: string;
+  }>({
+    isPrime: false,
+    usageCount: 0,
+    quotaLimit: 10,
+    remainingCredits: 10,
+    canGenerate: true,
+  });
+  const [upgradingPrime, setUpgradingPrime] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -90,8 +168,44 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
       }
       fetchHistory();
       fetchCatalogRecommendations();
+      fetchQuota();
     }
   }, [isOpen]);
+
+  const fetchQuota = async () => {
+    try {
+      const sid = getSessionId();
+      const res = await fetch(`/api/try-on/quota?sessionId=${sid}`);
+      const data = await res.json();
+      if (data.success && data.quota) {
+        setQuota(data.quota);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch try-on quota', err);
+    }
+  };
+
+  const handleUpgradePrime = async () => {
+    setUpgradingPrime(true);
+    try {
+      const res = await fetch('/api/account/upgrade-prime', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'customer@demo.com' }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusToast('👑 NEXUS Prime Activated! Unlimited Virtual Try-On Unlocked.');
+        await fetchQuota();
+      } else {
+        setUploadError(data.error || 'Failed to activate Prime.');
+      }
+    } catch (e: any) {
+      setUploadError(e.message || 'Error activating Prime.');
+    } finally {
+      setUpgradingPrime(false);
+    }
+  };
 
   const fetchHistory = async () => {
     try {
@@ -108,11 +222,14 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
 
   const fetchCatalogRecommendations = async () => {
     try {
-      const res = await fetch('/api/products?limit=6');
+      const res = await fetch('/api/products?q=shirt&limit=12');
       const data = await res.json();
-      if (data.products) {
-        setCatalogProducts(data.products.filter((p: any) => p._id !== product._id && p._id !== product.id));
-      }
+      const list = data.products || data.data || [];
+      setCatalogProducts(
+        list
+          .filter(isTryOnEligible)
+          .filter((p: any) => p._id !== product._id && p._id !== product.id)
+      );
     } catch (err) {
       console.warn('Failed to load alternate try-on garments', err);
     }
@@ -225,14 +342,15 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
               setIsGenerating(false);
 
               if (statusData.record.generationStatus === 'COMPLETED') {
-                setStatusToast('Fit look generated with high fidelity!');
+                setStatusToast('Fit look generated with high-fidelity identity preservation!');
               } else if (statusData.record.generationStatus === 'FALLBACK_PREVIEW') {
-                setStatusToast('Visual alignment preview ready (Standard Preview Mode).');
+                setStatusToast('Visual alignment preview ready with your facial identity.');
               } else if (statusData.record.generationStatus === 'FAILED') {
                 setUploadError(statusData.record.errorMessage || 'AI generation failed. Please try again.');
               }
 
               fetchHistory();
+              fetchQuota();
             }
           }
         } catch (pollErr) {
@@ -242,6 +360,7 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
     } catch (err: any) {
       setIsGenerating(false);
       setUploadError(err.message || 'Error communicating with AI engine.');
+      fetchQuota();
     }
   };
 
@@ -303,7 +422,22 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
     product.variants?.[0]?.images?.[0] ||
     'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80';
 
-  const generatedImg = currentJob?.generatedImageReference || null;
+  const availablePoses = currentJob?.generatedPoses && currentJob.generatedPoses.length > 0
+    ? currentJob.generatedPoses
+    : currentJob?.generatedImageReference
+    ? [
+        {
+          poseId: 'pose_front_standing',
+          poseName: 'Front Standing Classic',
+          angle: '0° Frontal',
+          description: 'Upright formal stance displaying full silhouette and lapel closure.',
+          imageUrl: currentJob.generatedImageReference,
+        },
+      ]
+    : [];
+
+  const activePose = availablePoses[activePoseIndex] || availablePoses[0] || null;
+  const generatedImg = activePose ? activePose.imageUrl : (currentJob?.generatedImageReference || null);
   const isFallback = currentJob?.isFallback;
 
   return (
@@ -324,37 +458,68 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
         }`}
       >
         {/* Top Header Bar */}
-        <div className="px-6 py-4 border-b border-[#E8E8E4] flex items-center justify-between bg-white sticky top-0 z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#1A1A2E] text-[#E8C547] flex items-center justify-center font-bold shadow-sm">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-[#E8E8E4] flex flex-wrap sm:flex-nowrap items-center justify-between bg-white shrink-0 z-10 gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-[#1A1A2E] text-[#E8C547] flex items-center justify-center font-bold shadow-sm shrink-0">
               <Sparkles className="w-4 h-4 text-[#E8C547]" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-serif text-lg font-bold text-[#1A1A2E] tracking-tight">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="font-serif text-base sm:text-lg font-bold text-[#1A1A2E] tracking-tight truncate">
                   NEXUS AI FIT STUDIO
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8C547]/20 text-[#1A1A2E] border border-[#E8C547]/40 uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-[#E8C547]/20 text-[#1A1A2E] border border-[#E8C547]/40 uppercase tracking-wider shrink-0">
                   Phase 17
                 </span>
               </div>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[10px] sm:text-[11px] text-gray-500 truncate">
                 Photorealistic neural fitting with identity preservation & fabric contouring
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Prime Membership or Quota Meter */}
+            {quota.isPrime ? (
+              <span className="px-2.5 sm:px-3 py-1 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-[#1A1A2E] text-[10px] sm:text-[11px] font-black rounded-full flex items-center gap-1.5 shadow-sm border border-amber-600/30">
+                <Sparkles className="w-3 sm:w-3.5 h-3 sm:h-3.5 fill-[#1A1A2E]" />
+                <span className="hidden sm:inline">PRIME MEMBER &bull; UNLIMITED VIRTUAL TRY-ON</span>
+                <span className="sm:hidden">PRIME &bull; UNLIMITED</span>
+              </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold border flex items-center gap-1.5 ${
+                    quota.remainingCredits > 0
+                      ? 'bg-[#1A1A2E] text-[#E8C547] border-[#E8C547]/40'
+                      : 'bg-red-50 text-red-700 border-red-300'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3 text-[#E8C547]" />
+                  <span>{quota.remainingCredits} / 10 Free Uses</span>
+                </span>
+                {quota.remainingCredits <= 3 && (
+                  <button
+                    onClick={handleUpgradePrime}
+                    disabled={upgradingPrime}
+                    className="text-[10px] sm:text-[11px] text-[#1A1A2E] bg-[#E8C547] hover:bg-amber-400 px-2.5 sm:px-3 py-1 rounded-full font-bold transition shadow-sm"
+                  >
+                    {upgradingPrime ? 'Activating...' : 'Upgrade'}
+                  </button>
+                )}
+              </div>
+            )}
+
             <button
               onClick={() => setIsFullScreen(!isFullScreen)}
-              className="p-2 text-gray-400 hover:text-black rounded-lg hover:bg-gray-100 transition"
+              className="p-1.5 sm:p-2 text-gray-400 hover:text-black rounded-lg hover:bg-gray-100 transition hidden sm:inline-flex"
               title={isFullScreen ? 'Exit Full Screen' : 'Full Screen Preview'}
             >
               {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
             <button
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-black rounded-lg hover:bg-gray-100 transition"
+              className="p-1.5 sm:p-2 text-gray-400 hover:text-black rounded-lg hover:bg-gray-100 transition"
               title="Close Fit Studio"
             >
               <X className="w-5 h-5" />
@@ -367,7 +532,7 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
           {/* ============================================================ */}
           {/* LEFT PANEL: Photo Upload & Privacy Guidance (3 Cols)          */}
           {/* ============================================================ */}
-          <div className="lg:col-span-3 p-6 border-r border-[#E8E8E4] bg-[#FAFAF8] space-y-5 flex flex-col justify-between">
+          <div className="lg:col-span-3 p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-[#E8E8E4] bg-[#FAFAF8] space-y-4 sm:space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">
@@ -556,47 +721,46 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
                   </div>
                 </div>
               ) : generatedImg && personImage ? (
-                /* Split Before/After Comparison Slider */
+                /* Split Before/After Comparison Slider with Pixel-Perfect ClipPath */
                 <div
                   ref={containerRef}
                   onMouseMove={(e) => e.buttons === 1 && handleSliderMove(e)}
                   onTouchMove={handleSliderMove}
                   onClick={handleSliderMove}
-                  className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden shadow-xl select-none cursor-ew-resize border border-gray-300"
+                  className="relative w-full max-w-md aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl select-none cursor-ew-resize border border-gray-300"
                   style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.2s ease-out' }}
                 >
-                  {/* Underneath: AI Generated Look */}
+                  {/* Underneath Layer: AI Generated Drape */}
                   <img
                     src={generatedImg}
                     alt="Generated Try-On"
                     className="absolute inset-0 w-full h-full object-cover"
                   />
-                  <div className="absolute top-3 right-3 px-2 py-1 bg-black/60 backdrop-blur rounded text-[10px] font-bold text-white z-10 pointer-events-none">
-                    TRY-ON LOOK
+                  <div className="absolute top-3 right-3 px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-lg text-[10px] font-bold text-white z-10 pointer-events-none flex items-center gap-1 shadow-md">
+                    <Sparkles className="w-3 h-3 text-[#E8C547]" />
+                    <span>AI FIT LOOK ({selectedSize})</span>
                   </div>
 
-                  {/* Clipped Overlay: Original Person Photo */}
+                  {/* Clipped Overlay: Original Customer Photograph */}
+                  <img
+                    src={personImage}
+                    alt="Original customer photograph"
+                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                    style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
+                  />
                   <div
-                    className="absolute inset-0 overflow-hidden pointer-events-none"
-                    style={{ width: `${sliderPosition}%` }}
+                    className="absolute top-3 left-3 px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-lg text-[10px] font-bold text-white z-10 pointer-events-none transition-opacity duration-200 shadow-md"
+                    style={{ opacity: sliderPosition > 15 ? 1 : 0 }}
                   >
-                    <img
-                      src={personImage}
-                      alt="Original photograph"
-                      className="absolute inset-0 w-full h-full object-cover max-w-none"
-                      style={{ width: containerRef.current?.clientWidth || 400 }}
-                    />
-                    <div className="absolute top-3 left-3 px-2 py-1 bg-black/60 backdrop-blur rounded text-[10px] font-bold text-white z-10">
-                      ORIGINAL
-                    </div>
+                    ORIGINAL PHOTO
                   </div>
 
-                  {/* Vertical Dividing Line & Handle */}
+                  {/* Vertical Dividing Line & Interactive Slider Handle */}
                   <div
-                    className="absolute top-0 bottom-0 w-0.5 bg-white shadow-2xl z-20 pointer-events-none"
+                    className="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_12px_rgba(0,0,0,0.6)] z-20 pointer-events-none"
                     style={{ left: `${sliderPosition}%` }}
                   >
-                    <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white text-[#1A1A2E] shadow-2xl flex items-center justify-center border border-gray-300 text-xs font-bold">
+                    <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white text-[#1A1A2E] shadow-2xl flex items-center justify-center border-2 border-[#1A1A2E] text-xs font-bold">
                       <Sliders className="w-3.5 h-3.5" />
                     </div>
                   </div>
@@ -634,7 +798,58 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
             {generatedImg && (
               <div className="w-full flex items-center justify-between text-[11px] text-gray-500 pt-3">
                 <span>◀ Original Photo ({Math.round(sliderPosition)}%)</span>
+                <span className="font-semibold text-[#1A1A2E]">{activePose?.poseName || 'Front Standing'} ({activePose?.angle || '0° Front'})</span>
                 <span>Generated Drape ({Math.round(100 - sliderPosition)}%) ▶</span>
+              </div>
+            )}
+
+            {/* Multi-Pose Selection Bar (3 to 5 Perspectives) */}
+            {availablePoses.length > 1 && (
+              <div className="w-full mt-4 pt-3.5 border-t border-[#E8E8E4] space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[#1A1A2E] uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#E8C547]" />
+                      <span>Multi-Pose Studio</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1A1A2E] text-white">
+                      {availablePoses.length} Poses Generated
+                    </span>
+                  </div>
+                  {activePose && (
+                    <span className="text-[11px] font-medium text-gray-500">
+                      Viewing: <strong className="text-[#1A1A2E]">{activePose.poseName}</strong>
+                    </span>
+                  )}
+                </div>
+
+                {/* Horizontal Pose Selector Rail */}
+                <div className="grid grid-cols-5 gap-2">
+                  {availablePoses.map((p, pIdx) => {
+                    const isSelected = (activePoseIndex === pIdx) || (!activePose && pIdx === 0);
+                    return (
+                      <button
+                        key={p.poseId || pIdx}
+                        onClick={() => setActivePoseIndex(pIdx)}
+                        className={`relative p-1.5 rounded-xl border text-left transition flex flex-col gap-1 items-center bg-white ${
+                          isSelected
+                            ? 'border-[#1A1A2E] ring-2 ring-[#1A1A2E] shadow-sm'
+                            : 'border-gray-200 hover:border-gray-400 opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        <div className="w-full aspect-[3/4] rounded-lg overflow-hidden bg-gray-100 relative">
+                          <img src={p.imageUrl} alt={p.poseName} className="w-full h-full object-cover" />
+                          <span className="absolute bottom-1 right-1 px-1 py-0.5 bg-black/75 backdrop-blur text-[8px] font-bold text-white rounded">
+                            {p.angle}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-[#1A1A2E] line-clamp-1 text-center w-full">
+                          {p.poseName}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -673,7 +888,16 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
               {/* Size Selector */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-gray-700">SELECT SIZE</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-gray-700">SELECT SIZE</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1A1A2E]/5 text-[#1A1A2E] border border-gray-200">
+                      {selectedSize === 'S' || selectedSize === '38'
+                        ? 'Slim Fit'
+                        : selectedSize === 'L' || selectedSize === 'XL' || selectedSize === '42'
+                        ? 'Relaxed Drape'
+                        : 'Classic Fit'}
+                    </span>
+                  </div>
                   <button
                     onClick={() => setShowSizeGuide(!showSizeGuide)}
                     className="text-[#1A1A2E] underline text-[11px] hover:text-[#E8C547] font-semibold"
@@ -710,27 +934,63 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
                 </div>
               )}
 
-              {/* Generate / Regenerate Action Buttons */}
-              <div className="space-y-2 pt-2">
-                <button
-                  onClick={handleGenerate}
-                  disabled={isGenerating || !personImage}
-                  className="w-full py-3.5 bg-[#1A1A2E] hover:bg-black text-[#E8C547] font-bold rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <Sparkles className="w-4 h-4 text-[#E8C547]" />
-                  <span>{generatedImg ? 'Regenerate My Look' : 'Generate My Look'}</span>
-                </button>
-
-                {generatedImg && (
+              {/* Prime Upgrade Card when free limit (10 uses) reached */}
+              {!quota.canGenerate ? (
+                <div className="p-4 bg-gradient-to-br from-[#1A1A2E] via-[#24243A] to-[#1A1A2E] text-white rounded-2xl border border-[#E8C547]/60 shadow-xl space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-black text-sm shadow">
+                      👑
+                    </div>
+                    <div>
+                      <h5 className="font-serif font-bold text-xs text-[#E8C547]">Free Try-On Limit Reached</h5>
+                      <span className="text-[10px] text-gray-300">10 of 10 Free Sessions Used</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-gray-300 leading-relaxed">
+                    You have enjoyed your 10 free AI Try-On sessions. Upgrade to <b>NEXUS Prime</b> for unlimited AI Virtual Try-On, 4K atelier rendering, and VIP concierge delivery.
+                  </p>
                   <button
-                    onClick={handleAddToCartClick}
-                    className="w-full py-3 bg-[#E8C547] hover:bg-amber-400 text-[#1A1A2E] font-bold rounded-xl text-xs transition shadow flex items-center justify-center gap-2"
+                    onClick={handleUpgradePrime}
+                    disabled={upgradingPrime}
+                    className="w-full py-3 bg-gradient-to-r from-[#E8C547] to-amber-400 hover:from-amber-400 hover:to-amber-500 text-[#1A1A2E] font-black rounded-xl text-xs transition shadow flex items-center justify-center gap-2"
                   >
-                    <ShoppingBag className="w-4 h-4 text-[#1A1A2E]" />
-                    <span>Add Selected Size to Bag</span>
+                    <Sparkles className="w-4 h-4 fill-[#1A1A2E]" />
+                    <span>{upgradingPrime ? 'Activating NEXUS Prime...' : 'Upgrade to NEXUS Prime (Unlimited)'}</span>
                   </button>
-                )}
-              </div>
+                </div>
+              ) : (
+                /* Generate / Regenerate Action Buttons */
+                <div className="space-y-2 pt-2">
+                  <button
+                    onClick={handleGenerate}
+                    disabled={isGenerating || !personImage}
+                    className="w-full py-3.5 bg-[#1A1A2E] hover:bg-black text-[#E8C547] font-bold rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#E8C547]" />
+                    <span>{generatedImg ? 'Regenerate My Look' : 'Generate My Look'}</span>
+                  </button>
+
+                  {generatedImg && (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleAddToCartClick}
+                        className="flex-1 py-3 bg-[#E8C547] hover:bg-amber-400 text-[#1A1A2E] font-bold rounded-xl text-xs transition shadow flex items-center justify-center gap-2"
+                      >
+                        <ShoppingBag className="w-4 h-4 text-[#1A1A2E]" />
+                        <span>Add Size ({selectedSize}) to Bag</span>
+                      </button>
+                      <a
+                        href={generatedImg}
+                        download={`nexus-tryon-${activePose?.poseId || 'pose'}.jpg`}
+                        className="p-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-xs transition flex items-center justify-center"
+                        title="Download Active Pose Photo"
+                      >
+                        <Download className="w-4 h-4" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Multiple Garment Try-On Section */}
               {catalogProducts.length > 0 && (
@@ -774,3 +1034,7 @@ export function AiFitStudio({ isOpen, onClose, product, onAddToCart }: AiFitStud
     </div>
   );
 }
+
+export default AiFitStudio;
+export { isTryOnEligible as isProductEligibleForTryOn };
+

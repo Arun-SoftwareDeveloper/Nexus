@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { Input, Dropdown, Button, Badge, Card, Modal } from '@/components/ui';
 
 interface CouponItem {
   id: string;
@@ -162,103 +163,93 @@ export default function AdminCouponsPage() {
         ))}
       </div>
 
-      {/* Modal Dialog */}
-      {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-[#1A1A2E] border-b border-[#E8E8E4] pb-3">
-              Create New Promotional Coupon
-            </h3>
+      {/* Modern Reusable Modal Dialog */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        title="Create New Promotional Coupon"
+        subtitle="Configure discount rules, threshold restrictions, and campaign limits"
+        size="md"
+      >
+        <form onSubmit={handleCreateCoupon} className="space-y-4">
+          <Input
+            label="Coupon Code (Uppercase)"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="e.g. DIWALI20"
+            helperText="Code customers will enter during checkout"
+          />
 
-            <form onSubmit={handleCreateCoupon} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold text-[#1A1A2E] mb-1">Coupon Code (Uppercase)</label>
-                <input
-                  type="text"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. DIWALI20"
-                  className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-mono font-bold focus:outline-none focus:border-black"
-                />
-              </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Dropdown
+              label="Discount Type"
+              required
+              options={[
+                { value: 'PERCENTAGE', label: 'Percentage (%)', badge: 'Popular' },
+                { value: 'FIXED', label: 'Flat Amount (₹)' },
+              ]}
+              value={discountType}
+              onChange={(val) => setDiscountType(val)}
+            />
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-[#1A1A2E] mb-1">Discount Type</label>
-                  <select
-                    value={discountType}
-                    onChange={(e: any) => setDiscountType(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-medium focus:outline-none focus:border-black"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED">Flat Amount (₹)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-[#1A1A2E] mb-1">Discount Value</label>
-                  <input
-                    type="number"
-                    required
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-bold focus:outline-none focus:border-black"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-[#1A1A2E] mb-1">Min Cart Value (₹)</label>
-                  <input
-                    type="number"
-                    required
-                    value={minOrderValue}
-                    onChange={(e) => setMinOrderValue(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-bold focus:outline-none focus:border-black"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-[#1A1A2E] mb-1">Max Discount Cap (₹)</label>
-                  <input
-                    type="number"
-                    value={maxDiscountCap}
-                    onChange={(e) => setMaxDiscountCap(e.target.value)}
-                    className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-bold focus:outline-none focus:border-black"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-[#1A1A2E] mb-1">Global Usage Limit</label>
-                <input
-                  type="number"
-                  required
-                  value={usageLimit}
-                  onChange={(e) => setUsageLimit(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl font-bold focus:outline-none focus:border-black"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[#1A1A2E] hover:bg-black text-white font-bold rounded-xl"
-                >
-                  Save & Publish
-                </button>
-              </div>
-            </form>
+            <Input
+              label="Discount Value"
+              type="number"
+              required
+              value={discountValue}
+              onChange={(e) => setDiscountValue(e.target.value)}
+              placeholder="10"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Min Order Cart (₹)"
+              type="number"
+              required
+              value={minOrderValue}
+              onChange={(e) => setMinOrderValue(e.target.value)}
+              placeholder="2000"
+            />
+
+            <Input
+              label="Max Cap (₹)"
+              type="number"
+              value={maxDiscountCap}
+              onChange={(e) => setMaxDiscountCap(e.target.value)}
+              placeholder="1000"
+              helperText="Optional max cap"
+            />
+          </div>
+
+          <Input
+            label="Global Usage Limit"
+            type="number"
+            required
+            value={usageLimit}
+            onChange={(e) => setUsageLimit(e.target.value)}
+            placeholder="500"
+            helperText="Maximum allowed redeems across all customers"
+          />
+
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-[#E8E8E4]">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+            >
+              Save & Publish Coupon
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </AdminShell>
   );
 }

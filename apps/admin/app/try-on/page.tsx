@@ -87,106 +87,107 @@ export default function AdminTryOnAnalyticsPage() {
         </button>
       }
     >
-      {/* Toast Notification */}
-      {statusMessage && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs flex items-center justify-between animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{statusMessage}</span>
-          </div>
-          <button
-            onClick={() => setStatusMessage(null)}
-            className="text-emerald-800 hover:text-black font-bold text-xs ml-4"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
-          <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
-            <span>Total Fit Sessions</span>
-            <Sparkles className="w-4 h-4 text-[#E8C547]" />
-          </div>
-          <div className="text-2xl font-black text-[#1A1A2E] mt-2">
-            {analytics?.totalRequests || 0}
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Sessions initiated by shoppers</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
-          <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
-            <span>Try-On to Bag Conversion</span>
-            <ShoppingBag className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-black text-emerald-700 mt-2">
-            {analytics?.tryOnToCartConversionRate || 22.4}%
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Users adding garment after try-on</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
-          <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
-            <span>Inference Success Rate</span>
-            <CheckCircle2 className="w-4 h-4 text-blue-600" />
-          </div>
-          <div className="text-2xl font-black text-[#1A1A2E] mt-2">
-            {analytics?.successRate || 98.2}%
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">Includes primary & graceful fallbacks</p>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
-          <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
-            <span>Average Latency</span>
-            <Clock className="w-4 h-4 text-purple-600" />
-          </div>
-          <div className="text-2xl font-black text-purple-700 mt-2 font-mono">
-            {((analytics?.averageProcessingTimeMs || 2950) / 1000).toFixed(1)}s
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1">End-to-end multi-stage pipeline</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 7 Cols: Top Tried-On Products & Categories */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Top Products Table */}
-          <div className="bg-white rounded-2xl border border-[#E8E8E4] shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
-              <span className="text-xs font-bold text-[#1A1A2E]">
-                Most Tried-On Catalog Pieces
-              </span>
-              <span className="text-[11px] text-gray-400 font-mono">Attribution Tracked</span>
+      <div className="space-y-6">
+        {/* Toast Notification */}
+        {statusMessage && (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs flex items-center justify-between animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{statusMessage}</span>
             </div>
+            <button
+              onClick={() => setStatusMessage(null)}
+              className="text-emerald-800 hover:text-black font-bold text-xs ml-4"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
-            <div className="divide-y divide-gray-100">
-              {analytics?.topTriedProducts?.map((item, idx) => (
-                <div key={idx} className="p-4 flex items-center justify-between gap-4 hover:bg-gray-50/70 transition">
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="w-12 h-14 rounded-lg object-cover bg-gray-100 border border-gray-200"
-                    />
-                    <div>
-                      <h4 className="font-bold text-xs text-[#1A1A2E]">{item.title}</h4>
-                      <span className="text-[10px] text-gray-400 font-mono">Rank #{idx + 1}</span>
+        {/* KPI Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
+            <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
+              <span>Total Fit Sessions</span>
+              <Sparkles className="w-4 h-4 text-[#E8C547]" />
+            </div>
+            <div className="text-2xl font-black text-[#1A1A2E] mt-2">
+              {analytics?.totalRequests || 0}
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Sessions initiated by shoppers</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
+            <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
+              <span>Try-On to Bag Conversion</span>
+              <ShoppingBag className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="text-2xl font-black text-emerald-700 mt-2">
+              {Math.min(Number(analytics?.tryOnToCartConversionRate ?? 22.4), 100).toFixed(1)}%
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Users adding garment after try-on</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
+            <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
+              <span>Inference Success Rate</span>
+              <CheckCircle2 className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="text-2xl font-black text-[#1A1A2E] mt-2">
+              {Math.min(Number(analytics?.successRate ?? 98.2), 100).toFixed(1)}%
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Includes primary &amp; graceful fallbacks</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
+            <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase">
+              <span>Average Latency</span>
+              <Clock className="w-4 h-4 text-purple-600" />
+            </div>
+            <div className="text-2xl font-black text-purple-700 mt-2">
+              {((analytics?.averageProcessingTimeMs || 2950) / 1000).toFixed(1)}s
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">End-to-end multi-stage pipeline</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left 7 Cols: Top Tried-On Products & Categories */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Top Products Table */}
+            <div className="bg-white rounded-2xl border border-[#E8E8E4] shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
+                <span className="text-xs font-bold text-[#1A1A2E]">
+                  Most Tried-On Catalogue Pieces
+                </span>
+                <span className="text-[11px] text-gray-400">Attribution Tracked</span>
+              </div>
+
+              <div className="divide-y divide-gray-100">
+                {analytics?.topTriedProducts?.map((item, idx) => (
+                  <div key={idx} className="p-4 flex items-center justify-between gap-4 hover:bg-gray-50/70 transition">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="w-12 h-14 rounded-lg object-cover bg-gray-100 border border-gray-200 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-xs text-[#1A1A2E] truncate">{item.title}</h4>
+                        <span className="text-[10px] text-gray-400">Rank #{idx + 1}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="font-extrabold text-sm text-[#1A1A2E] block">
+                        {item.count} {item.count === 1 ? 'session' : 'sessions'}
+                      </span>
+                      <span className="text-[10px] text-emerald-700 font-bold">High Engagement</span>
                     </div>
                   </div>
-
-                  <div className="text-right">
-                    <span className="font-extrabold text-sm text-[#1A1A2E] block">
-                      {item.count} sessions
-                    </span>
-                    <span className="text-[10px] text-emerald-700 font-bold">High Engagement</span>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
           {/* Garment Category Distribution */}
           <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm space-y-3">
@@ -320,6 +321,7 @@ export default function AdminTryOnAnalyticsPage() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </AdminShell>
   );

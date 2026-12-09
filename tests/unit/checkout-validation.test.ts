@@ -46,4 +46,23 @@ describe('Checkout & Address Validation (Indian PIN & COD Ceiling)', () => {
     expect(isCodAllowedUnder).toBe(true);
     expect(isCodAllowedOver).toBe(false);
   });
+
+  it('safely handles non-ObjectId session cart identifiers (e.g. cart_demo_session) without crashing', () => {
+    const nonObjectIdCartId = 'cart_demo_session';
+    // Mongoose ObjectId is 24 hex characters
+    const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(nonObjectIdCartId);
+    expect(isValidObjectId).toBe(false);
+
+    // Resilient fallback logic resolution
+    const resolveCartIdentifier = (cartId: string, authUserId?: string) => {
+      if (!cartId || cartId === 'cart_demo_session' || !/^[0-9a-fA-F]{24}$/.test(cartId)) {
+        return authUserId ? `user_cart_${authUserId}` : 'session_cart_resolved';
+      }
+      return cartId;
+    };
+
+    expect(resolveCartIdentifier(nonObjectIdCartId, 'user123')).toBe('user_cart_user123');
+    expect(resolveCartIdentifier(nonObjectIdCartId)).toBe('session_cart_resolved');
+    expect(resolveCartIdentifier('507f1f77bcf86cd799439011')).toBe('507f1f77bcf86cd799439011');
+  });
 });

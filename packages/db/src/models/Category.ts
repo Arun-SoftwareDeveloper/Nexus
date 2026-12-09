@@ -35,5 +35,9 @@ const CategorySchema = new Schema<ICategory>(
   { timestamps: true }
 );
 
+// High-performance index for fast ancestor hierarchy lookups and active department listings
+CategorySchema.index({ 'ancestors.slug': 1, isActive: 1 });
+CategorySchema.index({ parentId: 1, sortOrder: 1 });
+
 export const CategoryModel =
   mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema);

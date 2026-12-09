@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { AdminShell } from '../../../components/AdminShell';
+import { DemoTriggerStudio } from '../../../components/DemoTriggerStudio';
 import {
   Megaphone,
   Plus,
@@ -148,7 +149,7 @@ export default function CampaignsListPage() {
     const res = await fetch(`/api/admin/marketing/campaigns/${id}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'send_test', email: 'admin@demo.com', phone: '+919900000000' }),
+      body: JSON.stringify({ action: 'send_test', email: 'nexusoperations001@gmail.com', phone: '+916381873526' }),
     });
     const data = await res.json();
     if (data.success) {
@@ -202,6 +203,9 @@ export default function CampaignsListPage() {
           <span className="text-xs font-semibold">{toastMessage}</span>
         </div>
       )}
+
+      {/* Dedicated Recruiter & Live Demo Trigger Studio */}
+      <DemoTriggerStudio />
 
       {/* Filter Tabs */}
       <div className="flex gap-2 border-b border-[#E8E8E4] pb-4">

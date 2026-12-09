@@ -4,10 +4,14 @@
 
 // 1. Roles & Permissions
 export type CustomerRole = 'customer' | 'guest_customer';
+export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED';
 
 export type AdminRole =
   | 'superadmin'
   | 'admin'
+  | 'operations_admin'
+  | 'logistics_manager'
+  | 'regional_manager'
   | 'store_admin'
   | 'product_manager'
   | 'inventory_manager'
@@ -26,7 +30,9 @@ export type Permission =
   | 'promotions:read' | 'promotions:write'
   | 'settings:read' | 'settings:write'
   | 'audit:read'
-  | 'users:read' | 'users:write';
+  | 'users:read' | 'users:write'
+  | 'couriers:read' | 'couriers:write' | 'couriers:switch'
+  | 'approvals:read' | 'approvals:manage';
 
 // 2. User & Address
 export interface Address {
@@ -52,6 +58,7 @@ export interface UserProfile {
   avatar?: string;
   role: CustomerRole;
   isEmailVerified: boolean;
+  accountStatus?: AccountStatus;
   addresses: Address[];
   wishlist: string[]; // Product IDs
   createdAt: string;
@@ -874,7 +881,26 @@ export type TryOnProviderType =
   | 'replicate_idm_vton'
   | 'cat_vton'
   | 'fashn_ai'
+  | 'open_source_flux'
+  | 'open_source_idm_vton'
   | 'fallback_visualizer';
+
+export interface TryOnQuotaStatus {
+  isPrime: boolean;
+  usageCount: number;
+  quotaLimit: number;
+  remainingCredits: number;
+  canGenerate: boolean;
+  upgradeMessage?: string;
+}
+
+export interface TryOnPose {
+  poseId: string;
+  poseName: string;
+  imageUrl: string;
+  angle: string;
+  description?: string;
+}
 
 export interface VirtualTryOnRecord {
   id: string;
@@ -890,6 +916,7 @@ export interface VirtualTryOnRecord {
   uploadedImageReference: string;
   garmentImageReference: string;
   generatedImageReference?: string;
+  generatedPoses?: TryOnPose[];
   provider: TryOnProviderType;
   generationStatus: TryOnGenerationStatus;
   stageIndex?: number;
@@ -935,6 +962,315 @@ export interface VirtualTryOnConfig {
   supportedCategories: string[];
   requireExplicitConsent: boolean;
 }
+
+// ========================================================
+// 15. Multilingual Localization & Voice AI Types
+// ========================================================
+
+export type SupportedLanguageCode =
+  | 'en-IN'
+  | 'ta-IN'
+  | 'hi-IN'
+  | 'te-IN'
+  | 'ml-IN'
+  | 'kn-IN'
+  | 'bn-IN'
+  | 'mr-IN'
+  | 'en-US'
+  | 'en-GB'
+  | 'ar'
+  | 'fr'
+  | 'de'
+  | 'es'
+  | 'ja'
+  | 'zh';
+
+export type LanguageDirection = 'ltr' | 'rtl';
+
+export interface LanguageRecord {
+  code: SupportedLanguageCode | string;
+  name: string;
+  nativeName: string;
+  direction: LanguageDirection;
+  enabled: boolean;
+  isDefault: boolean;
+  supportedRegions: string[];
+  speechLocale: string;
+  voiceName?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface RegionalSettingsRecord {
+  regionCode: string; // 'IN', 'US', 'GB', 'AE', 'EU'
+  name: string;
+  defaultLanguage: string;
+  supportedLanguages: string[];
+  currency: string;
+  currencySymbol: string;
+  dateFormat: string;
+  numberFormat: string;
+  taxRateDefault: number;
+  timeZone: string;
+  isActive: boolean;
+}
+
+export type TranslationStatus =
+  | 'pending'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'needs_review';
+
+export interface LocalizedContentRecord {
+  id?: string;
+  resourceType: 'product' | 'category' | 'ui' | 'notification' | 'email';
+  resourceId: string;
+  languageCode: string;
+  translatedFields: Record<string, any>;
+  translationStatus: TranslationStatus;
+  provider: string;
+  originalContentHash?: string;
+  version: number;
+  updatedAt: string;
+  approvedBy?: string;
+}
+
+export interface UserLanguagePreferenceRecord {
+  userId?: string;
+  preferredLanguage: string;
+  preferredRegion: string;
+  preferredVoice?: string;
+  speechLanguage?: string;
+  playbackSpeed: number;
+  voiceEnabled: boolean;
+  updatedAt?: string;
+}
+
+export type VoiceOperation =
+  | 'speech-to-text'
+  | 'text-to-speech'
+  | 'voice-assistant'
+  | 'voice-translate';
+
+export interface VoiceUsageLogRecord {
+  id?: string;
+  userId?: string;
+  provider: string;
+  language: string;
+  operation: VoiceOperation;
+  queryText?: string;
+  responseText?: string;
+  durationMs: number;
+  status: 'success' | 'failed';
+  estimatedCostUsd: number;
+  createdAt: string;
+}
+
+export interface VoiceAssistantResponse {
+  query: string;
+  recognizedLanguage: string;
+  translatedQuery?: string;
+  replyText: string;
+  spokenAudioText: string;
+  intent: 'search' | 'cart' | 'order_track' | 'wishlist' | 'specs' | 'general';
+  actionRequired?: 'confirm_cart' | 'confirm_order' | 'navigate';
+  products?: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    pricePaise: number;
+    priceFormatted: string;
+    image: string;
+    inStock: boolean;
+  }>;
+  orderInfo?: {
+    orderNumber: string;
+    status: string;
+    deliveryDate: string;
+  };
+}
+
+// ========================================================
+// 16. Courier Intelligence, Logistics & Approval Types
+// ========================================================
+
+export type CourierProviderCode = 'shiprocket' | 'delhivery' | 'bluedart' | 'dtdc' | 'xpressbees';
+
+export type CourierServiceType = 'express' | 'surface' | 'air' | 'same_day';
+
+export type ShipmentStatus =
+  | 'manifested'
+  | 'picked_up'
+  | 'in_transit'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'failed_attempt'
+  | 'rto_initiated'
+  | 'rto_delivered'
+  | 'lost'
+  | 'damaged'
+  | 'cancelled';
+
+export interface CourierRecommendationExplanation {
+  primaryCourierCode: string;
+  primaryCourierName: string;
+  totalScore: number;
+  expectedCostPaise: number;
+  expectedDeliveryDays: number;
+  onTimeDeliveryRate: number;
+  deliverySuccessRate: number;
+  rtoRate: number;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW' | 'INSUFFICIENT_DATA';
+  sampleSize: number;
+  selectionReasons: string[];
+  alternativeComparisons: Array<{
+    courierCode: string;
+    courierName: string;
+    score: number;
+    costPaise: number;
+    differenceSummary: string;
+  }>;
+  riskWarnings: string[];
+}
+
+export interface CourierSwitchProposal {
+  id?: string;
+  requestId: string;
+  scope: 'global' | 'region' | 'pincode';
+  targetRegion?: string;
+  targetPincode?: string;
+  currentCourier: {
+    code: string;
+    name: string;
+    score: number;
+    costPaise: number;
+    onTimeRate: number;
+  };
+  proposedCourier: {
+    code: string;
+    name: string;
+    score: number;
+    costPaise: number;
+    onTimeRate: number;
+  };
+  triggerReason: string;
+  financialImpact: string;
+  riskAssessment: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'ROLLED_BACK';
+  requestedBy: {
+    id: string;
+    email: string;
+    name: string;
+  };
+  approvalDecision?: {
+    decidedBy: string;
+    decidedAt: string;
+    decisionNote: string;
+  };
+  createdAt: string;
+}
+
+export interface AdminAccountApprovalPayload {
+  adminId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  requestedRole: AdminRole;
+  requestedPermissions: Permission[];
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  rejectionReason?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+}
+
+// ========================================================
+// Multi-Tenant Brand-Wise Commerce Types (Amazon Seller Central)
+// ========================================================
+
+export type TenantType = 'PLATFORM_OWNER' | 'BRAND_RETAILER' | 'SELLER' | 'ENTERPRISE';
+export type TenantStatus = 'PENDING_APPROVAL' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED' | 'ARCHIVED';
+export type TenantSubscriptionTier = 'FREE' | 'STARTER' | 'GROWTH' | 'ENTERPRISE' | 'UNLIMITED';
+
+export type TenantRoleType =
+  | 'PLATFORM_SUPER_ADMIN'
+  | 'TENANT_OWNER'
+  | 'TENANT_ADMIN'
+  | 'PRODUCT_MANAGER'
+  | 'INVENTORY_MANAGER'
+  | 'ORDER_MANAGER'
+  | 'MARKETING_MANAGER'
+  | 'ANALYST'
+  | 'PRODUCT_EDITOR'
+  | 'VIEWER';
+
+export type TenantPermissionAction =
+  | 'view'
+  | 'create'
+  | 'edit'
+  | 'delete'
+  | 'approve'
+  | 'export'
+  | 'publish'
+  | 'manage_users';
+
+export type TenantModule =
+  | 'dashboard'
+  | 'products'
+  | 'inventory'
+  | 'orders'
+  | 'marketing'
+  | 'reports'
+  | 'team'
+  | 'settings'
+  | 'approvals'
+  | 'warehouses'
+  | 'campaigns'
+  | 'tenants'
+  | 'billing';
+
+export interface TenantContext {
+  tenantId: string;
+  tenantSlug: string;
+  tenantName: string;
+  isPlatformOwner: boolean;
+  role: string;
+  permissions: string[];
+  allowedModules: string[];
+}
+
+export interface TenantBranding {
+  logoUrl?: string;
+  storeName: string;
+  brandTagline?: string;
+  brandColors: {
+    primary: string;
+    secondary: string;
+    accent: string;
+    sidebarBg: string;
+    sidebarText: string;
+  };
+  faviconUrl?: string;
+}
+
+export interface TenantSummaryRecord {
+  tenantId: string;
+  name: string;
+  slug: string;
+  type: TenantType;
+  status: TenantStatus;
+  ownerEmail: string;
+  ownerName: string;
+  subscriptionTier: TenantSubscriptionTier;
+  modules: string[];
+  productCount: number;
+  orderCount: number;
+  totalRevenuePaise: number;
+  createdAt: string;
+}
+
+
+
 
 
 

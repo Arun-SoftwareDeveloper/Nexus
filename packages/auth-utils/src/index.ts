@@ -9,6 +9,9 @@ export interface TokenPayload {
   email: string;
   role: CustomerRole | AdminRole;
   permissions?: Permission[];
+  tenantId?: string;
+  tenantSlug?: string;
+  tenantRole?: string;
 }
 
 export class AuthUtils {
@@ -55,9 +58,49 @@ export class AuthUtils {
     }
   }
 
-  // OTP Generation (6 digits)
+  // OTP Generation (6 digits, cryptographically secure)
   static generateOtp(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return crypto.randomInt(100000, 1000000).toString();
+  }
+
+  // Extract Token from Header or Cookies
+  static extractToken(req: any): string | null {
+    try {
+      // 1. Authorization header: Bearer <token>
+      const authHeader = req.headers?.get ? req.headers.get('authorization') : req.headers?.authorization;
+      if (authHeader && typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+        const token = authHeader.slice(7).trim();
+        if (token) return token;
+      }
+
+      // 2. NextRequest cookies
+      if (req.cookies && typeof req.cookies.get === 'function') {
+        const cookie = req.cookies.get('accessToken') || req.cookies.get('token') || req.cookies.get('nexus_token');
+        if (cookie?.value) return cookie.value;
+      }
+
+      // 3. Raw cookie header
+      const rawCookie = req.headers?.get ? req.headers.get('cookie') : req.headers?.cookie;
+      if (rawCookie && typeof rawCookie === 'string') {
+        const match = rawCookie.match(/(?:accessToken|token|nexus_token)=([^;]+)/);
+        if (match && match[1]) return decodeURIComponent(match[1]);
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  // Get Authenticated User from Request
+  static getAuthenticatedUser(req: any): (TokenPayload & { userId: string }) | null {
+    const token = this.extractToken(req);
+    if (!token) return null;
+    const decoded = this.verifyAccessToken(token);
+    if (!decoded) return null;
+    return {
+      ...decoded,
+      userId: decoded.sub,
+    };
   }
 
   // Cookie Options

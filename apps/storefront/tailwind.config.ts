@@ -8,6 +8,10 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        xs: '420px',
+        '3xl': '1920px',
+      },
       colors: {
         brand: {
           primary: '#1A1A2E',
@@ -24,8 +28,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        serif: ['Playfair Display', 'serif'],
+        serif: ['Inter', 'sans-serif'],
         sans: ['Inter', 'sans-serif'],
+        mono: ['Inter', 'sans-serif'],
       },
     },
   },

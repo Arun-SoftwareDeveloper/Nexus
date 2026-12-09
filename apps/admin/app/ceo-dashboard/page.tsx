@@ -64,20 +64,20 @@ export default function CeoDashboardPage() {
       title="Executive CEO Strategic Command Dashboard"
       subtitle="Boardroom-level financial intelligence, dynamic revenue trajectory, customer RFM clustering, and automated risk alerts."
       actions={
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Date Range Selector */}
-          <div className="bg-white border border-[#E8E8E4] p-1 rounded-xl flex items-center shadow-sm">
+          <div className="bg-white border border-[#E8E8E4] p-1 rounded-xl flex items-center shadow-sm overflow-x-auto">
             {(['today', '7d', '30d', '90d'] as TimeRange[]).map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition ${
+                className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition whitespace-nowrap ${
                   range === r
                     ? 'bg-[#1A1A2E] text-white shadow-sm'
                     : 'text-gray-600 hover:text-[#1A1A2E] hover:bg-gray-100'
                 }`}
               >
-                {r === 'today' ? 'Today' : r === '7d' ? 'Last 7 Days' : r === '30d' ? 'Last 30 Days' : 'Last 90 Days'}
+                {r === 'today' ? 'Today' : r === '7d' ? '7 Days' : r === '30d' ? '30 Days' : '90 Days'}
               </button>
             ))}
           </div>

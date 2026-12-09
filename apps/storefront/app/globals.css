@@ -5,10 +5,59 @@
 :root {
   --background: #FAFAF8;
   --foreground: #1A1A1A;
+  --accent-gold: #E8C547;
+  --brand-obsidian: #1A1A2E;
+  --brand-navy: #131921;
+}
+
+html,
+body,
+input,
+button,
+select,
+textarea {
+  font-family: 'Inter', sans-serif;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: 'Inter', sans-serif;
+}
+
+/* Custom luxury scrollbars with dynamic hover interaction */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(26, 26, 46, 0.15);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(26, 26, 46, 0.32);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #E8C547 !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(26, 26, 46, 0.2) transparent;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

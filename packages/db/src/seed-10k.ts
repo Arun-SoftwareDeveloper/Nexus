@@ -210,6 +210,8 @@ export async function seed10kProducts(targetCount = 10000) {
 
       const imgPool = IMAGES_BY_CATEGORY[catName] || IMAGES_BY_CATEGORY["Men's Clothing"];
       const primaryImg = imgPool[globalIndex % imgPool.length];
+      const secondaryImg = imgPool[(globalIndex + 1) % imgPool.length];
+      const tertiaryImg = imgPool[(globalIndex + 2) % imgPool.length];
 
       // Realistic sizes based on category
       const sizeOptions =
@@ -241,9 +243,21 @@ export async function seed10kProducts(targetCount = 10000) {
         images: [
           {
             url: primaryImg,
-            altText: title,
+            altText: `${title} - Front View`,
             sortOrder: 0,
             isPrimary: true,
+          },
+          {
+            url: secondaryImg,
+            altText: `${title} - Perspective Angle`,
+            sortOrder: 1,
+            isPrimary: false,
+          },
+          {
+            url: tertiaryImg,
+            altText: `${title} - Detail View`,
+            sortOrder: 2,
+            isPrimary: false,
           },
         ],
         variants,

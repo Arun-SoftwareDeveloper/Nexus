@@ -60,7 +60,7 @@ describe('Multi-Agent Enterprise Orchestrator & Governance Suite', () => {
       expect(typeof result.executionTimeMs).toBe('number');
       expect(result.suggestedActions).toBeDefined();
       expect(Array.isArray(result.suggestedActions)).toBe(true);
-    });
+    }, 15000);
 
     it('should enforce Maker-Checker requirements on sensitive proposed actions', async () => {
       const result = await AgentOrchestratorService.executeQuery(

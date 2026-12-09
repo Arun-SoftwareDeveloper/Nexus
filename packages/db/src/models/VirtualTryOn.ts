@@ -14,6 +14,13 @@ export interface IVirtualTryOn extends Document {
   uploadedImageReference: string;
   garmentImageReference: string;
   generatedImageReference?: string;
+  generatedPoses?: Array<{
+    poseId: string;
+    poseName: string;
+    imageUrl: string;
+    angle: string;
+    description?: string;
+  }>;
   provider: TryOnProviderType;
   generationStatus: TryOnGenerationStatus;
   stageIndex: number;
@@ -43,10 +50,18 @@ const VirtualTryOnSchema = new Schema<IVirtualTryOn>(
     uploadedImageReference: { type: String, required: true },
     garmentImageReference: { type: String, required: true },
     generatedImageReference: { type: String },
+    generatedPoses: [
+      {
+        poseId: { type: String, required: true },
+        poseName: { type: String, required: true },
+        imageUrl: { type: String, required: true },
+        angle: { type: String },
+        description: { type: String },
+      },
+    ],
     provider: {
       type: String,
-      enum: ['hosted_api', 'replicate_idm_vton', 'cat_vton', 'fashn_ai', 'fallback_visualizer'],
-      default: 'replicate_idm_vton',
+      default: 'open_source_flux',
       index: true,
     },
     generationStatus: {
@@ -85,6 +100,11 @@ const VirtualTryOnSchema = new Schema<IVirtualTryOn>(
 );
 
 VirtualTryOnSchema.index({ createdAt: -1 });
+
+// Invalidate cached Mongoose model in Next.js dev server hot reload environments
+if (mongoose.models && (mongoose.models as any).VirtualTryOn) {
+  delete (mongoose.models as any).VirtualTryOn;
+}
 
 export const VirtualTryOnModel: Model<IVirtualTryOn> =
   mongoose.models.VirtualTryOn || mongoose.model<IVirtualTryOn>('VirtualTryOn', VirtualTryOnSchema);

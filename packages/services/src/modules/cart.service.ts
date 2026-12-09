@@ -3,6 +3,16 @@ import { config } from '@nexus/config';
 import mongoose from 'mongoose';
 
 export class CartService {
+  // 0. Resilient Cart Lookup (Handles both ObjectId and sessionId like cart_demo_session)
+  static async findCartByIdOrSession(cartId: string): Promise<ICart | null> {
+    await connectToDatabase();
+    if (mongoose.isValidObjectId(cartId)) {
+      const byId = await CartModel.findById(cartId);
+      if (byId) return byId;
+    }
+    return CartModel.findOne({ sessionId: cartId });
+  }
+
   // 1. Get or Create Cart
   static async getOrCreateCart(userId?: string, sessionId?: string): Promise<ICart> {
     await connectToDatabase();
@@ -41,23 +51,29 @@ export class CartService {
   ) {
     await connectToDatabase();
     const [cart, product] = await Promise.all([
-      CartModel.findById(cartId),
+      this.findCartByIdOrSession(cartId),
       ProductModel.findById(item.productId),
     ]);
 
     if (!cart) throw new Error('Cart not found.');
     if (!product || product.status !== 'active') throw new Error('Product not available.');
 
-    const variant = product.variants.find((v: { _id: { toString: () => string } }) => v._id.toString() === item.variantId);
-    if (!variant || !variant.isAvailable) throw new Error('Selected variant is out of stock.');
+    const variant =
+      (item.variantId
+        ? product.variants.find(
+            (v: any) => v._id?.toString() === item.variantId || v.sku === item.variantId
+          )
+        : undefined) || product.variants[0];
+    if (!variant || variant.isAvailable === false) throw new Error('Selected variant is out of stock.');
 
-    const availableStock = variant.stock - (variant.reservedStock || 0);
+    const resolvedVariantId = variant._id?.toString() || item.variantId || variant.sku;
+    const availableStock = Math.max(0, (variant.stock ?? 10) - (variant.reservedStock || 0));
     if (availableStock < item.quantity) {
       throw new Error(`Only ${availableStock} units available in stock.`);
     }
 
     const existingIndex = cart.items.findIndex(
-      (i: { variantId: string }) => i.variantId === item.variantId
+      (i: { variantId: string }) => i.variantId === resolvedVariantId
     );
 
     if (existingIndex > -1) {
@@ -68,11 +84,11 @@ export class CartService {
     } else {
       cart.items.push({
         productId: product._id,
-        variantId: item.variantId,
+        variantId: resolvedVariantId,
         sku: variant.sku,
         title: product.title,
         image: product.images[0]?.url || '/placeholder.png',
-        attributeCombination: variant.attributeCombination,
+        attributeCombination: variant.attributeCombination || { size: variant.size || 'M', color: variant.color || 'Default' },
         quantity: item.quantity,
         price: variant.price,
         compareAtPrice: variant.compareAtPrice,
@@ -109,7 +125,7 @@ export class CartService {
   static async applyCoupon(cartId: string, code: string) {
     await connectToDatabase();
     const [cart, coupon] = await Promise.all([
-      CartModel.findById(cartId),
+      this.findCartByIdOrSession(cartId),
       CouponModel.findOne({ code: code.toUpperCase(), isActive: true }),
     ]);
 
@@ -143,6 +159,37 @@ export class CartService {
     };
     cart.discountAmount = discount;
 
+    this.recalculateTotals(cart);
+    await cart.save();
+    return cart;
+  }
+
+  static async updateItemQuantity(cartId: string, variantId: string, quantity: number) {
+    await connectToDatabase();
+    const cart = await this.findCartByIdOrSession(cartId);
+    if (!cart) throw new Error('Cart not found.');
+
+    const idx = cart.items.findIndex((i: any) => i.variantId === variantId);
+    if (idx === -1) throw new Error('Item not found in cart.');
+
+    if (quantity <= 0) {
+      cart.items.splice(idx, 1);
+    } else {
+      cart.items[idx].quantity = Math.min(10, quantity);
+      cart.items[idx].subtotal = cart.items[idx].quantity * cart.items[idx].price;
+    }
+
+    this.recalculateTotals(cart);
+    await cart.save();
+    return cart;
+  }
+
+  static async removeItem(cartId: string, variantId: string) {
+    await connectToDatabase();
+    const cart = await this.findCartByIdOrSession(cartId);
+    if (!cart) throw new Error('Cart not found.');
+
+    cart.items = cart.items.filter((i: any) => i.variantId !== variantId);
     this.recalculateTotals(cart);
     await cart.save();
     return cart;

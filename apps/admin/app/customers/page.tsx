@@ -12,6 +12,7 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { AdminShell } from '@/components/AdminShell';
+import { SmartGrid } from '@/components/ui';
 
 interface CustomerItem {
   id: string;
@@ -22,10 +23,21 @@ interface CustomerItem {
   totalOrders: number;
   totalSpent: number;
   joinedDate: string;
-  status: 'ACTIVE' | 'SUSPENDED';
+  status: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED';
 }
 
 const INITIAL_CUSTOMERS: CustomerItem[] = [
+  {
+    id: 'cust_0',
+    name: 'Arun Ramasamy (Test Client)',
+    email: 'arunramasamy1711@gmail.com',
+    phone: '+91 98765 00001',
+    city: 'Bengaluru',
+    totalOrders: 0,
+    totalSpent: 0,
+    joinedDate: '2026-11-16',
+    status: 'PENDING_VERIFICATION',
+  },
   {
     id: 'cust_1',
     name: 'Priya Sharma',
@@ -86,15 +98,45 @@ const INITIAL_CUSTOMERS: CustomerItem[] = [
 export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<CustomerItem[]>(INITIAL_CUSTOMERS);
   const [search, setSearch] = useState('');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
 
   const handleToggleStatus = (id: string) => {
     setCustomers((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? { ...c, status: c.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' }
-          : c
-      )
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        const newStatus = c.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+        showToast(`Customer ${c.name} account status updated to ${newStatus}.`);
+        return { ...c, status: newStatus };
+      })
     );
+  };
+
+  const handleActivateAccount = (id: string) => {
+    setCustomers((prev) =>
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        showToast(`Customer ${c.name} account manually activated to ACTIVE.`);
+        return { ...c, status: 'ACTIVE' };
+      })
+    );
+  };
+
+  const handleResendVerification = async (cust: CustomerItem) => {
+    try {
+      showToast(`Dispatched secure verification email to ${cust.email} via Resend.`);
+      await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cust.email }),
+      });
+    } catch {
+      // Offline fallback
+    }
   };
 
   const filtered = customers.filter(
@@ -109,6 +151,19 @@ export default function AdminCustomersPage() {
       title="Customer Registry"
       subtitle="View customer lifetime spend, purchase frequency, order histories, and account status."
     >
+      {/* Toast Feedback */}
+      {toastMessage && (
+        <div className="p-3 bg-[#1A1A2E] text-white text-xs font-semibold rounded-xl border border-[#2A2A42] flex items-center justify-between shadow-lg animate-in slide-in-from-top-2">
+          <span>{toastMessage}</span>
+          <button
+            onClick={() => setToastMessage(null)}
+            className="text-gray-400 hover:text-white text-xs ml-4"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         <div className="bg-white p-5 rounded-2xl border border-[#E8E8E4] shadow-sm">
@@ -136,96 +191,173 @@ export default function AdminCustomersPage() {
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-[#E8E8E4] flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm">
-        <div className="relative w-full md:w-80">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search by customer name, email, phone..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 text-xs bg-[#FAFAF8] border border-[#E8E8E4] rounded-xl focus:outline-none focus:border-black transition"
-          />
-        </div>
-        <div className="text-xs text-gray-500 font-mono">
-          Showing {filtered.length} verified customers
-        </div>
-      </div>
-
-      {/* Customer Registry Table */}
-      <div className="bg-white rounded-2xl border border-[#E8E8E4] overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#F4F4F0] text-[#6B6B6B] font-bold uppercase tracking-wider border-b border-[#E8E8E4]">
-              <tr>
-                <th className="py-3.5 px-6">Customer</th>
-                <th className="py-3.5 px-4">Contact</th>
-                <th className="py-3.5 px-4">Location</th>
-                <th className="py-3.5 px-4">Orders Placed</th>
-                <th className="py-3.5 px-4">Lifetime Value (LTV)</th>
-                <th className="py-3.5 px-4">Joined Date</th>
-                <th className="py-3.5 px-4">Account Status</th>
-                <th className="py-3.5 px-6 text-right">Moderation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E8E8E4] text-[#1A1A1A]">
-              {filtered.map((cust) => (
-                <tr key={cust.id} className="hover:bg-gray-50/80 transition">
-                  <td className="py-4 px-6">
-                    <div className="font-bold text-[#1A1A2E]">{cust.name}</div>
-                    <div className="text-[11px] text-gray-400 font-mono">ID: {cust.id}</div>
-                  </td>
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-1.5 text-gray-700">
-                      <Mail className="w-3 h-3 text-gray-400" />
-                      <span>{cust.email}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-gray-500 mt-0.5 font-mono">
-                      <Phone className="w-3 h-3 text-gray-400" />
-                      <span>{cust.phone}</span>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-gray-700">{cust.city}</td>
-                  <td className="py-4 px-4 font-bold text-gray-800">
-                    <span className="inline-flex items-center gap-1">
-                      <ShoppingBag className="w-3 h-3 text-gray-400" />
-                      <span>{cust.totalOrders}</span>
-                    </span>
-                  </td>
-                  <td className="py-4 px-4 font-bold text-[#1A1A2E]">
-                    ₹{cust.totalSpent.toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-4 px-4 text-gray-500">{cust.joinedDate}</td>
-                  <td className="py-4 px-4">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                        cust.status === 'ACTIVE'
-                          ? 'bg-emerald-50 text-[#2D7A5F] border border-emerald-200'
-                          : 'bg-red-50 text-red-600 border border-red-200'
-                      }`}
-                    >
-                      {cust.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6 text-right">
+      {/* Customer Registry SmartGrid */}
+      <SmartGrid<CustomerItem>
+        title="Verified Customer Directory"
+        subtitle="Click column expand icons to widen text, hover truncated cells for tooltips, or expand any row"
+        data={filtered}
+        rowKey={(cust) => cust.id}
+        searchPlaceholder="Search by name, email, phone..."
+        pageSizeOptions={[5, 10, 20, 50]}
+        defaultPageSize="auto"
+        emptyMessage="No customers match your search."
+        renderExpandedRow={(cust) => (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Account ID</span>
+              <span className="font-semibold text-[#1A1A2E]">{cust.id}</span>
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Email &amp; Phone</span>
+              <span className="block text-[#1A1A1A]">{cust.email}</span>
+              <span className="block text-gray-500">{cust.phone}</span>
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">Location &amp; Joined</span>
+              <span className="block text-[#1A1A1A]">{cust.city}</span>
+              <span className="block text-gray-500">Joined: {cust.joinedDate}</span>
+            </div>
+          </div>
+        )}
+        columns={[
+          {
+            key: 'name',
+            header: 'Customer',
+            maxWidthClass: 'max-w-[180px]',
+            sortValue: (cust) => cust.name,
+            tooltipAccessor: (cust) => `${cust.name} (ID: ${cust.id})`,
+            accessor: (cust) => (
+              <div>
+                <div className="font-bold text-[#1A1A2E] truncate">{cust.name}</div>
+                <div className="text-[11px] text-gray-400 truncate">ID: {cust.id}</div>
+              </div>
+            ),
+          },
+          {
+            key: 'contact',
+            header: 'Contact',
+            maxWidthClass: 'max-w-[210px]',
+            sortValue: (cust) => cust.email,
+            tooltipAccessor: (cust) => `${cust.email} | ${cust.phone}`,
+            accessor: (cust) => (
+              <div>
+                <div className="flex items-center gap-1.5 text-gray-700 truncate">
+                  <Mail className="w-3 h-3 text-gray-400 shrink-0" />
+                  <span className="truncate">{cust.email}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-gray-500 mt-0.5 truncate">
+                  <Phone className="w-3 h-3 text-gray-400 shrink-0" />
+                  <span className="truncate">{cust.phone}</span>
+                </div>
+              </div>
+            ),
+          },
+          {
+            key: 'city',
+            header: 'Location',
+            maxWidthClass: 'max-w-[130px]',
+            sortValue: (cust) => cust.city,
+            tooltipAccessor: (cust) => cust.city,
+            accessor: (cust) => <span className="text-gray-700">{cust.city}</span>,
+          },
+          {
+            key: 'totalOrders',
+            header: 'Orders',
+            truncate: false,
+            nowrap: true,
+            sortValue: (cust) => cust.totalOrders,
+            accessor: (cust) => (
+              <span className="inline-flex items-center gap-1 font-bold text-gray-800">
+                <ShoppingBag className="w-3 h-3 text-gray-400" />
+                <span>{cust.totalOrders}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'totalSpent',
+            header: 'Lifetime Value',
+            truncate: false,
+            nowrap: true,
+            sortValue: (cust) => cust.totalSpent,
+            accessor: (cust) => (
+              <span className="font-bold text-[#1A1A2E]">₹{cust.totalSpent.toLocaleString('en-IN')}</span>
+            ),
+          },
+          {
+            key: 'joinedDate',
+            header: 'Joined',
+            truncate: false,
+            nowrap: true,
+            defaultHidden: true,
+            sortValue: (cust) => cust.joinedDate,
+            accessor: (cust) => <span className="text-gray-500">{cust.joinedDate}</span>,
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            truncate: false,
+            nowrap: true,
+            sortValue: (cust) => cust.status,
+            accessor: (cust) => (
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                  cust.status === 'ACTIVE'
+                    ? 'bg-emerald-50 text-[#2D7A5F] border border-emerald-200'
+                    : cust.status === 'PENDING_VERIFICATION'
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      : cust.status === 'SUSPENDED'
+                        ? 'bg-red-50 text-red-600 border border-red-200'
+                        : 'bg-gray-100 text-gray-600 border border-gray-200'
+                }`}
+              >
+                {cust.status === 'PENDING_VERIFICATION' ? 'PENDING VERIFY' : cust.status}
+              </span>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Moderation',
+            align: 'right',
+            hideable: false,
+            truncate: false,
+            nowrap: true,
+            accessor: (cust) => (
+              <div className="flex items-center justify-end gap-2">
+                {cust.status === 'PENDING_VERIFICATION' && (
+                  <>
                     <button
-                      onClick={() => handleToggleStatus(cust.id)}
-                      className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition border ${
-                        cust.status === 'ACTIVE'
-                          ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
-                          : 'bg-emerald-50 text-[#2D7A5F] border-emerald-200 hover:bg-emerald-100'
-                      }`}
+                      onClick={() => handleResendVerification(cust)}
+                      className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition"
+                      title="Resend activation & verification email"
                     >
-                      {cust.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                      Resend Email
                     </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                    <button
+                      onClick={() => handleActivateAccount(cust.id)}
+                      className="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-emerald-50 text-[#2D7A5F] border border-emerald-200 hover:bg-emerald-100 transition"
+                      title="Manually verify & activate account"
+                    >
+                      Activate
+                    </button>
+                  </>
+                )}
+                {cust.status !== 'PENDING_VERIFICATION' && (
+                  <button
+                    onClick={() => handleToggleStatus(cust.id)}
+                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition border ${
+                      cust.status === 'ACTIVE'
+                        ? 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'
+                        : 'bg-emerald-50 text-[#2D7A5F] border-emerald-200 hover:bg-emerald-100'
+                    }`}
+                  >
+                    {cust.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
+                  </button>
+                )}
+              </div>
+            ),
+          },
+        ]}
+      />
     </AdminShell>
   );
 }

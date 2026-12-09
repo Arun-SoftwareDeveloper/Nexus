@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Package, ArrowRight, Printer } from 'lucide-react';
 
-export default function CheckoutSuccessPage() {
+function CheckoutSuccessContent() {
   const searchParams = useSearchParams();
   const orderNumber = searchParams?.get('orderNumber') || `NX-2026-${Math.floor(10000 + Math.random() * 90000)}`;
   const method = searchParams?.get('method') || 'razorpay';
@@ -82,5 +82,13 @@ export default function CheckoutSuccessPage() {
         NEXUS Luxury Retail &bull; 100% Guaranteed Authenticity
       </footer>
     </div>
+  );
+}
+
+export default function CheckoutSuccessPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FAFAF8]" />}>
+      <CheckoutSuccessContent />
+    </Suspense>
   );
 }

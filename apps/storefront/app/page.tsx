@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { ShoppingBag, Heart, Search, Check, ShieldCheck, ArrowRight, X, Truck, Camera, Sparkles, Video, Crown, Scale, Gift, Bell } from 'lucide-react';
 import VisualSearchModal from '../components/search/VisualSearchModal';
+import StoreHeader from '../components/navigation/StoreHeader';
+import StoreFooter from '../components/navigation/StoreFooter';
 
 interface ProductItem {
   id: string;
@@ -84,6 +86,30 @@ export default function StorefrontHomePage() {
     'PIN 560001 serviceable. Free Delivery eligible. COD available (Limit ₹5,000).'
   );
 
+  const [liveProducts, setLiveProducts] = useState<ProductItem[]>(MOCK_PRODUCTS);
+
+  React.useEffect(() => {
+    fetch('/api/products?limit=8')
+      .then((res) => res.json())
+      .then((json) => {
+        if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+          const mapped: ProductItem[] = json.data.map((p: any) => ({
+            id: p._id || p.id,
+            title: p.title,
+            category: p.category || 'Luxury Fashion',
+            price: p.variants?.[0]?.price ? Math.round(p.variants[0].price / 100) : 4999,
+            compareAtPrice: p.variants?.[0]?.compareAtPrice ? Math.round(p.variants[0].compareAtPrice / 100) : 6999,
+            image: p.images?.[0]?.url || p.image || 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&q=80&w=800',
+            badge: p.tags?.[0] || 'Curated',
+            sizes: p.variants?.map((v: any) => v.attributeCombination?.Size || v.attributeCombination?.size).filter(Boolean) || ['S', 'M', 'L'],
+            stock: p.variants?.[0]?.stock ?? 6,
+          }));
+          setLiveProducts(mapped);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const subtotal = cartItems.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const shippingFee = subtotal >= 999 || subtotal === 0 ? 0 : 99;
   const grandTotal = Math.max(0, subtotal + shippingFee - couponDiscount);
@@ -115,137 +141,42 @@ export default function StorefrontHomePage() {
 
   const filteredProducts =
     selectedCategory === 'All'
-      ? MOCK_PRODUCTS
-      : MOCK_PRODUCTS.filter((p) => p.category.includes(selectedCategory));
+      ? liveProducts
+      : liveProducts.filter((p) => p.category.includes(selectedCategory));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8]">
-      {/* Top Announcement Bar */}
-      <div className="bg-[#1A1A2E] text-white py-2 px-4 text-center text-xs tracking-wider flex items-center justify-center gap-2 border-b border-[#2A2A42]">
-        <Truck className="w-3.5 h-3.5 text-[#E8C547]" />
-        <span>COMPLIMENTARY SHIPPING ACROSS INDIA ON ORDERS OVER ₹999</span>
-        <span className="text-gray-400">|</span>
-        <span className="text-[#E8C547] font-semibold">USE CODE: SAVE10</span>
-      </div>
-
-      {/* Main Navigation Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E8E8E4] px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-8">
-            <a href="/" className="flex items-center gap-2">
-              <span className="font-serif text-2xl font-bold tracking-widest text-[#1A1A2E]">NEXUS</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E8C547]"></span>
-            </a>
-
-            <nav className="hidden lg:flex items-center gap-5 text-xs font-semibold uppercase tracking-wider text-[#1A1A1A]">
-              <button
-                onClick={() => setSelectedCategory('All')}
-                className={`transition hover:text-[#E8C547] ${selectedCategory === 'All' ? 'text-[#E8C547] underline underline-offset-8' : ''}`}
-              >
-                Collections
-              </button>
-              <a href="/outfit-builder" className="flex items-center gap-1 text-[#1A1A1A] hover:text-[#E8C547] transition">
-                <Sparkles className="w-3.5 h-3.5 text-[#E8C547]" /> Outfit Builder
-              </a>
-              <a href="/live" className="flex items-center gap-1 text-[#1A1A1A] hover:text-[#E8C547] transition">
-                <Video className="w-3.5 h-3.5 text-red-500 animate-pulse" /> Live Shows
-              </a>
-              <a href="/compare" className="flex items-center gap-1 text-[#1A1A1A] hover:text-[#E8C547] transition">
-                <Scale className="w-3.5 h-3.5 text-blue-600" /> Compare
-              </a>
-              <a href="/account/rewards" className="flex items-center gap-1 text-[#1A1A1A] hover:text-[#E8C547] transition">
-                <Crown className="w-3.5 h-3.5 text-[#E8C547]" /> Privé Club
-              </a>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Currency Selector */}
-            <select
-              value={activeCurrency}
-              onChange={(e) => setActiveCurrency(e.target.value as any)}
-              className="px-2 py-1 bg-[#FAFAF8] border border-[#E8E8E4] rounded-lg text-xs font-semibold text-[#1A1A2E] focus:outline-none"
-            >
-              <option value="INR">₹ INR</option>
-              <option value="USD">$ USD</option>
-              <option value="EUR">€ EUR</option>
-              <option value="GBP">£ GBP</option>
-              <option value="AED">AED</option>
-            </select>
-
-            {/* Visual Search Button */}
-            <button
-              onClick={() => setVisualSearchOpen(true)}
-              className="p-2 border border-[#E8E8E4] rounded-full hover:bg-gray-100 transition text-[#1A1A2E]"
-              title="Visual Product Search by Image"
-              aria-label="Visual Search"
-            >
-              <Camera className="w-4 h-4" />
-            </button>
-
-            <div className="relative hidden sm:block">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                placeholder="Search blazers, knitwear..."
-                className="pl-9 pr-4 py-1.5 text-xs bg-[#FAFAF8] border border-[#E8E8E4] rounded-full focus:outline-none focus:border-[#1A1A2E] w-48 transition"
-              />
-            </div>
-
-            {/* Notification Bell */}
-            <a
-              href="/account/notifications"
-              className="relative p-2 border border-[#E8E8E4] rounded-full hover:bg-gray-100 transition text-[#1A1A2E]"
-              title="Notification Center"
-              aria-label="Notification Center"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#E8C547] text-[#1A1A2E] text-[9px] font-bold flex items-center justify-center">
-                2
-              </span>
-            </a>
-
-            <button
-              onClick={() => setCartOpen(true)}
-              className="relative p-2.5 bg-[#1A1A2E] text-white rounded-full hover:bg-black transition shadow-sm"
-              aria-label="View Cart"
-            >
-              <ShoppingBag className="w-4 h-4 text-[#E8C547]" />
-              {cartItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E8C547] text-[#1A1A2E] text-[10px] font-bold flex items-center justify-center">
-                  {cartItems.reduce((acc, i) => acc + i.quantity, 0)}
-                </span>
-              )}
-            </button>
-          </div>
-        </div>
-      </header>
+      {/* Global Navigation Header */}
+      <StoreHeader
+        cartCount={cartItems.reduce((acc, i) => acc + i.quantity, 0)}
+        onCartClick={() => setCartOpen(true)}
+      />
 
       {/* Hero Editorial Section */}
-      <section className="relative bg-[#1A1A2E] text-white py-20 px-6 overflow-hidden">
+      <section className="relative bg-[#1A1A2E] text-white py-12 sm:py-20 px-4 sm:px-6 overflow-hidden">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
-          <div className="md:col-span-7 space-y-6">
+          <div className="md:col-span-7 space-y-5 sm:space-y-6">
             <span className="inline-block px-3 py-1 bg-[#E8C547]/20 text-[#E8C547] text-xs font-bold uppercase tracking-widest rounded-md">
               Winter & Autumn Collection 2026
             </span>
-            <h1 className="font-serif text-4xl sm:text-6xl font-bold leading-tight">
+            <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-bold leading-tight">
               Understated Luxury, <br />
               Tailored for Modern Life.
             </h1>
-            <p className="text-gray-300 max-w-xl text-sm sm:text-base leading-relaxed">
+            <p className="text-gray-300 max-w-xl text-xs sm:text-base leading-relaxed">
               Crafted from pure Italian wool and hand-spun cashmere. Each garment is meticulously engineered with structured chest canvas and natural horn fastenings.
             </p>
-            <div className="flex flex-wrap gap-4 pt-2">
+            <div className="flex flex-wrap gap-3 sm:gap-4 pt-1 sm:pt-2">
               <a
                 href="#catalog"
-                className="px-8 py-3.5 bg-[#E8C547] hover:bg-[#D4A843] text-[#1A1A2E] font-bold rounded-xl text-sm transition shadow-lg inline-flex items-center gap-2"
+                className="px-6 sm:px-8 py-3 sm:py-3.5 bg-[#E8C547] hover:bg-[#D4A843] text-[#1A1A2E] font-bold rounded-xl text-xs sm:text-sm transition shadow-lg inline-flex items-center gap-2"
               >
                 <span>Shop the Lookbook</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href="/admin"
-                className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl text-sm transition border border-white/20"
+                className="px-5 sm:px-6 py-3 sm:py-3.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl text-xs sm:text-sm transition border border-white/20"
               >
                 Admin Management Console
               </a>
@@ -254,12 +185,57 @@ export default function StorefrontHomePage() {
         </div>
       </section>
 
+      {/* Human Touch: Artisanal Craftsmanship & Personal Concierge Promise */}
+      <section className="bg-white border-b border-[#E8E8E4] py-6 sm:py-8 px-4 sm:px-6 shadow-xs">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0 text-lg">
+              🧵
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">Master Tailor Hand-Finished</h4>
+              <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">Every seam, lapel, and hem hand-inspected in our atelier before packing.</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0 text-lg">
+              🏡
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">30-Day Doorstep Home Trial</h4>
+              <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">Try it in the comfort of your home. Instant size swaps or full refund.</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-purple-50 border border-purple-200/80 flex items-center justify-center shrink-0 text-lg">
+              💌
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">Handwritten Gift Cards</h4>
+              <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">Complimentary artisanal calligraphy notes & luxury satin-ribbon boxing.</p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 border border-blue-200/80 flex items-center justify-center shrink-0 text-lg">
+              💬
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1A1A2E]">Real Stylist, Not a Bot</h4>
+              <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">Direct WhatsApp & phone advice from Bengaluru stylists anytime.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Product Catalog Grid */}
-      <main id="catalog" className="max-w-7xl mx-auto px-6 py-16 flex-1 w-full space-y-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-[#E8E8E4] pb-6">
+      <main id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-16 flex-1 w-full space-y-6 sm:space-y-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-3 sm:gap-4 border-b border-[#E8E8E4] pb-4 sm:pb-6">
           <div>
-            <h2 className="font-serif text-3xl font-bold text-[#1A1A2E]">Curated Ready-to-Wear</h2>
-            <p className="text-sm text-[#6B6B6B] mt-1">Available for express dispatch with verified GST invoice</p>
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#1A1A2E]">Curated Ready-to-Wear</h2>
+            <p className="text-xs sm:text-sm text-[#6B6B6B] mt-1">Available for express dispatch with verified GST invoice</p>
           </div>
           <div className="flex gap-2">
             <span className="px-3 py-1 bg-white border border-[#E8E8E4] rounded-lg text-xs font-semibold text-[#1A1A1A]">
@@ -268,7 +244,7 @@ export default function StorefrontHomePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {filteredProducts.map((p) => (
             <div
               key={p.id}
@@ -434,26 +410,8 @@ export default function StorefrontHomePage() {
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="bg-[#121224] text-white py-12 px-6 border-t border-[#2A2A42]">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-serif text-2xl font-bold tracking-widest text-white">NEXUS</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E8C547]"></span>
-            </div>
-            <p className="text-xs text-gray-400 mt-1">
-              Production-Grade Enterprise E-Commerce Platform &bull; Made in India
-            </p>
-          </div>
-          <div className="flex items-center gap-6 text-xs text-gray-400">
-            <span>GST Registered</span>
-            <span>PCI-DSS SAQ-A Compliant</span>
-            <span>Razorpay Verified</span>
-            <span>Shiprocket Automated</span>
-          </div>
-        </div>
-      </footer>
+      {/* Global Store Footer */}
+      <StoreFooter />
 
       {/* Visual Search Modal */}
       <VisualSearchModal isOpen={visualSearchOpen} onClose={() => setVisualSearchOpen(false)} />

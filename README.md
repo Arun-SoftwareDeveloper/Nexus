@@ -1,15 +1,41 @@
 # Project NEXUS — Enterprise E-Commerce Platform
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Node.js Version](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15.0-black.svg)](https://nextjs.org/)
-[![Turborepo](https://img.shields.io/badge/Turborepo-2.3-ef4444.svg)](https://turbo.build/)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15.5-black.svg)](https://nextjs.org/)
+[![Turborepo](https://img.shields.io/badge/Turborepo-2.11-ef4444.svg)](https://turbo.build/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248.svg)](https://www.mongodb.com/)
 [![Redis](https://img.shields.io/badge/Redis-7.2-DC382D.svg)](https://redis.io/)
-[![Razorpay](https://img.shields.io/badge/Razorpay-India%20INR-0C2340.svg)](https://razorpay.com/)
-[![Tests](https://img.shields.io/badge/Tests-15%2F15%20Passing-brightgreen.svg)](vitest.config.ts)
+[![Docker & K8s](https://img.shields.io/badge/Docker%20%26%20K8s-Ready-2496ED.svg)](k8s/)
+[![Tests](https://img.shields.io/badge/Tests-200%2F200%20Passing-brightgreen.svg)](vitest.config.ts)
 
-Enterprise-grade, full-stack multi-application monorepo built with **Next.js 15 App Router**, **React 18**, **TypeScript**, **MongoDB**, **Redis**, **Tailwind CSS**, and **Framer Motion**.
+Enterprise-grade, open-source, cloud-native **Turborepo** monorepo built with **Next.js 15 App Router**, **React 18**, **TypeScript**, **MongoDB**, **Redis**, **Docker**, **Kubernetes**, and **GitHub Actions CI/CD**.
+
+---
+
+## ✨ Platform Highlights
+
+- **20,500+ SKU Catalog & Faceted Discovery:** Server-side MongoDB `$facet` pagination, multi-attribute filtering, and instant search.
+- **Distributed Reliability:** Idempotent checkout (`Idempotency-Key`), atomic conditional inventory decrements, Razorpay webhook deduplication, and Transactional Outbox (`outbox_events`) with exponential backoff & Dead-Letter Queue routing.
+- **Enterprise Admin Console:** Collapsible icon sidebar, `SmartGrid` dynamic-truncation tables, Live Demo Trigger Studio (`/marketing/demo-trigger`), GST finance ledgers, Shiprocket courier intelligence, and SOC-2 audit trail.
+- **AI Virtual Try-On & Support:** Multi-pose neural fit studio and open-source LLM customer concierge.
+- **100% Open-Source / \$0 Stack:** Runs locally with Docker Compose (MongoDB, Redis, optional MinIO S3 + Mailpit SMTP) and deploys via GitHub Actions to GHCR, Kubernetes (`k8s/`), or AWS Free Tier.
+
+### System Architecture
+
+```mermaid
+flowchart LR
+  User["Shopper / Admin Browser"] --> Ingress["Ingress / CloudFront + TLS"]
+  Ingress --> SF["Storefront (Next.js 15)"]
+  Ingress --> AD["Admin Console (Next.js 15)"]
+  SF --> Redis["Redis / ElastiCache (Cache + Rate Limit)"]
+  AD --> Redis
+  SF --> DB["MongoDB (Catalog + Orders + Idempotency + Outbox)"]
+  AD --> DB
+  DB -->|"Outbox Dispatcher"| Async["SQS / EventBridge / Workers"]
+  SF --> Media["MinIO / S3 Media Storage"]
+```
 
 ---
 
@@ -165,3 +191,30 @@ For detailed guides, please refer to the `/docs` directory:
 - [Complete Codebase Audit & QA Report](docs/CODEBASE_AUDIT_REPORT.md)
 - [Demo Credentials & Test Cards](docs/DEMO_CREDENTIALS.md)
 - [100% Feature Verification Checklist](docs/FEATURE_CHECKLIST.md)
+
+---
+
+## 🐳 Docker, Kubernetes & CI/CD
+
+### Local Container Stack (Docker Compose)
+```bash
+docker compose up --build -d
+```
+Starts `mongodb` (`27017`), `redis` (`6379`), `storefront` (`3000`, `/api/health`), and `admin` (`3001`, `/api/health`) on the `nexus-internal` bridge network.
+
+### Kubernetes Deployment (Dev Overlay)
+```bash
+kubectl apply -k k8s/overlays/dev
+kubectl get pods -n nexus-dev
+```
+Manifests in `k8s/base/` and `k8s/overlays/dev/` configure Namespace `nexus-dev`, ConfigMap, Secret template (`k8s/base/secret.example.yaml`), Deployments with readiness/liveness probes, Services, and Nginx Ingress (`nip.io` dev hosts).
+
+### GitHub Actions CI/CD
+Workflows in `.github/workflows/`:
+- `ci.yml` — Lint, Turborepo build, and Vitest suite on PR/push
+- `docker-build.yml` — Multi-stage image build & push to GitHub Container Registry (`ghcr.io`)
+- `deploy-dev.yml` — Kustomize deployment to Kubernetes dev cluster
+- `security-scan.yml` — `npm audit` and Trivy container/filesystem vulnerability scans
+
+### DevOps Documentation & Troubleshooting
+See [docs/devops/](docs/devops/) for the full infrastructure runbooks (`01-infrastructure-inventory.md` through `12-final-deployment-report.md`), including [10-deployment-troubleshooting.md](docs/devops/10-deployment-troubleshooting.md) and [11-rollback-procedure.md](docs/devops/11-rollback-procedure.md).

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: nexus-storefront
+  namespace: nexus-dev
+spec:
+  type: ClusterIP
+  selector:
+    app: nexus-storefront
+  ports:
+    - port: 80
+      targetPort: 3000
+      protocol: TCP
+      name: http

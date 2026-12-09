@@ -5,10 +5,58 @@
 :root {
   --background: #F8F9FA;
   --foreground: #1A1A1A;
+  --admin-sidebar: #131921;
+  --admin-accent: #F3A847;
+}
+
+html,
+body,
+input,
+button,
+select,
+textarea {
+  font-family: 'Inter', sans-serif;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: 'Inter', sans-serif;
+}
+
+/* Custom luxury admin scrollbars with dynamic hover interaction */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 150, 170, 0.2);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(140, 150, 170, 0.38);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F3A847 !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 150, 170, 0.25) transparent;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { PlatformWalkthroughVideo } from '@/components/PlatformWalkthroughVideo';
 import {
   ShieldCheck,
   UserPlus,
@@ -10,6 +11,8 @@ import {
   Copy,
   Users,
   ShieldAlert,
+  Building2,
+  Package,
 } from 'lucide-react';
 
 export default function AdminUsersManagementPage() {
@@ -89,7 +92,10 @@ export default function AdminUsersManagementPage() {
         </button>
       }
     >
-      {/* Preconfigured Demo Accounts Callout Banner */}
+      {/* 1. Captured Video Walkthrough Studio */}
+      <PlatformWalkthroughVideo />
+
+      {/* 2. Preconfigured Demo Accounts Callout Banner */}
       <div className="bg-gradient-to-r from-[#1A1A2E] via-[#24243E] to-[#1A1A2E] text-white p-6 rounded-2xl shadow-sm border border-[#33334D] space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -99,12 +105,12 @@ export default function AdminUsersManagementPage() {
             <div>
               <h3 className="font-bold text-sm text-white">Preconfigured Active Demo Credentials</h3>
               <p className="text-[11px] text-gray-300">
-                Immediately available for end-to-end evaluation without manual onboarding.
+                Immediately available for end-to-end evaluation across Storefront, Nexus Platform, and Brand Seller Central.
               </p>
             </div>
           </div>
           <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold rounded-full">
-            Active in Database
+            100% Active in Database
           </span>
         </div>
 
@@ -119,7 +125,7 @@ export default function AdminUsersManagementPage() {
               <div className="mt-2 font-mono text-xs font-bold text-white">customer@demo.com</div>
               <div className="font-mono text-xs text-gray-300 mt-0.5">Password: Customer@123</div>
               <p className="text-[11px] text-gray-400 mt-2">
-                15 preloaded orders, saved Indiranagar address, active wishlist, and Razorpay test checkout ready.
+                Preloaded orders, Indiranagar address, active wishlist, Amazon-style filters & AI Fit Studio.
               </p>
             </div>
             <button
@@ -131,11 +137,99 @@ export default function AdminUsersManagementPage() {
             </button>
           </div>
 
-          {/* 2. Admin Demo */}
+          {/* 2. Super Admin Demo (Platform Owner) */}
           <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">Admin Persona</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">Nexus Platform Owner</span>
+                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Nexus Super Admin</span>
+              </div>
+              <div className="mt-2 font-mono text-xs font-bold text-white">superadmin@demo.com</div>
+              <div className="font-mono text-xs text-gray-300 mt-0.5">Password: SuperAdmin@123</div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Unrestricted platform privileges, multi-tenant onboarding, subscriptions & marketplace approval gates.
+              </p>
+            </div>
+            <button
+              onClick={() => copyCredentials('superadmin@demo.com | SuperAdmin@123', 'superadmin')}
+              className="mt-3 text-[11px] font-bold text-[#E8C547] hover:underline flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              <span>{copiedAccount === 'superadmin' ? 'Copied!' : 'Copy Credentials'}</span>
+            </button>
+          </div>
+
+          {/* 3. Trends Tenant Owner */}
+          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Trends Brand Tenant</span>
+                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Tenant Owner</span>
+              </div>
+              <div className="mt-2 font-mono text-xs font-bold text-white">trends.owner@demo.com</div>
+              <div className="font-mono text-xs text-gray-300 mt-0.5">Password: Trends@123</div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Trends Seller Central with custom Navy/Orange branding, Trends products, orders & stock control.
+              </p>
+            </div>
+            <button
+              onClick={() => copyCredentials('trends.owner@demo.com | Trends@123', 'trends_owner')}
+              className="mt-3 text-[11px] font-bold text-[#E8C547] hover:underline flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              <span>{copiedAccount === 'trends_owner' ? 'Copied!' : 'Copy Credentials'}</span>
+            </button>
+          </div>
+
+          {/* 4. Trends Product Manager */}
+          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Trends Staff</span>
+                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Product Manager</span>
+              </div>
+              <div className="mt-2 font-mono text-xs font-bold text-white">trends.product@demo.com</div>
+              <div className="font-mono text-xs text-gray-300 mt-0.5">Password: Trends@123</div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Scoped to Trends catalog only. Dynamic RBAC automatically hides financial & settings modules.
+              </p>
+            </div>
+            <button
+              onClick={() => copyCredentials('trends.product@demo.com | Trends@123', 'trends_prod')}
+              className="mt-3 text-[11px] font-bold text-[#E8C547] hover:underline flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              <span>{copiedAccount === 'trends_prod' ? 'Copied!' : 'Copy Credentials'}</span>
+            </button>
+          </div>
+
+          {/* 5. Fashion Store Tenant Owner */}
+          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">Fashion Store Tenant</span>
+                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Designer Studio</span>
+              </div>
+              <div className="mt-2 font-mono text-xs font-bold text-white">fashion.owner@demo.com</div>
+              <div className="font-mono text-xs text-gray-300 mt-0.5">Password: Fashion@123</div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                Isolated luxury boutique workspace with hand-draped silk dresses and independent catalog.
+              </p>
+            </div>
+            <button
+              onClick={() => copyCredentials('fashion.owner@demo.com | Fashion@123', 'fashion_owner')}
+              className="mt-3 text-[11px] font-bold text-[#E8C547] hover:underline flex items-center gap-1"
+            >
+              <Copy className="w-3 h-3" />
+              <span>{copiedAccount === 'fashion_owner' ? 'Copied!' : 'Copy Credentials'}</span>
+            </button>
+          </div>
+
+          {/* 6. Nexus Operations Admin */}
+          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">Nexus Operations</span>
                 <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Admin :3001</span>
               </div>
               <div className="mt-2 font-mono text-xs font-bold text-white">admin@demo.com</div>
@@ -150,28 +244,6 @@ export default function AdminUsersManagementPage() {
             >
               <Copy className="w-3 h-3" />
               <span>{copiedAccount === 'admin' ? 'Copied!' : 'Copy Credentials'}</span>
-            </button>
-          </div>
-
-          {/* 3. Super Admin Demo */}
-          <div className="p-4 bg-white/5 rounded-xl border border-white/10 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400">Super Admin</span>
-                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded">Executive Full</span>
-              </div>
-              <div className="mt-2 font-mono text-xs font-bold text-white">superadmin@demo.com</div>
-              <div className="font-mono text-xs text-gray-300 mt-0.5">Password: SuperAdmin@123</div>
-              <p className="text-[11px] text-gray-400 mt-2">
-                Unrestricted platform privileges, admin provisioning, audit logs, and configuration switches.
-              </p>
-            </div>
-            <button
-              onClick={() => copyCredentials('superadmin@demo.com | SuperAdmin@123', 'superadmin')}
-              className="mt-3 text-[11px] font-bold text-[#E8C547] hover:underline flex items-center gap-1"
-            >
-              <Copy className="w-3 h-3" />
-              <span>{copiedAccount === 'superadmin' ? 'Copied!' : 'Copy Credentials'}</span>
             </button>
           </div>
         </div>

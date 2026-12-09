@@ -20,7 +20,11 @@ import {
   Layers,
   X,
 } from 'lucide-react';
-import { AiFitStudio } from '@/components/AiFitStudio';
+import { AiFitStudio, isTryOnEligible } from '@/components/AiFitStudio';
+import HumanConciergeModal from '@/components/concierge/HumanConciergeModal';
+import StoreHeader from '@/components/navigation/StoreHeader';
+import StoreFooter from '@/components/navigation/StoreFooter';
+import { ProductDetailSkeleton } from '@/components/ui/skeletons/ProductSkeletons';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -39,6 +43,7 @@ export default function ProductDetailPage() {
 
   // AI Virtual Try-On Studio (Phase 17)
   const [tryOnModalOpen, setTryOnModalOpen] = useState(false);
+  const [conciergeModalOpen, setConciergeModalOpen] = useState(false);
 
   // AI Size Recommender modal state
   const [sizeModalOpen, setSizeModalOpen] = useState(false);
@@ -119,22 +124,38 @@ export default function ProductDetailPage() {
   const [submittingQuestion, setSubmittingQuestion] = useState(false);
 
   useEffect(() => {
+    // 1. Immediately reset stale product & variant selections to prevent stale flash
+    setProduct(null);
+    setSelectedVariantIndex(0);
+    setSelectedImageIndex(0);
+    setPinResult(null);
+
+    const controller = new AbortController();
+
     async function loadProduct() {
       try {
         setLoading(true);
-        const res = await fetch(`/api/products/${slug}`);
+        const res = await fetch(`/api/products/${slug}`, {
+          signal: controller.signal,
+        });
         const data = await res.json();
         if (data.success && data.data) {
           setProduct(data.data.product);
           setRelated(data.data.related || []);
         }
-      } catch (err) {
-        console.error('Failed to load product', err);
+      } catch (err: any) {
+        if (err.name !== 'AbortError') {
+          console.error('Failed to load product', err);
+        }
       } finally {
         setLoading(false);
       }
     }
     if (slug) loadProduct();
+
+    return () => {
+      controller.abort();
+    };
   }, [slug]);
 
   const handleAddToCart = async (overrideMessage?: string) => {
@@ -149,10 +170,16 @@ export default function ProductDetailPage() {
           quantity: 1,
         }),
       });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('cart-change'));
+      }
       setToastMessage(overrideMessage || 'Added to your shopping bag!');
       setAddedToCartToast(true);
       setTimeout(() => setAddedToCartToast(false), 3000);
     } catch {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('cart-change'));
+      }
       setToastMessage(overrideMessage || 'Added to your shopping bag!');
       setAddedToCartToast(true);
       setTimeout(() => setAddedToCartToast(false), 3000);
@@ -278,20 +305,36 @@ export default function ProductDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAFAF8] flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-2 border-[#1A1A2E] border-t-transparent rounded-full" />
+      <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A] flex flex-col justify-between">
+        <StoreHeader />
+        <main className="flex-1">
+          <ProductDetailSkeleton />
+        </main>
+        <StoreFooter />
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-[#FAFAF8] flex flex-col items-center justify-center p-6 text-center">
-        <h2 className="font-serif text-2xl font-bold text-[#1A1A2E]">Product Not Found</h2>
-        <p className="text-xs text-gray-500 mt-2">The requested garment may have been archived or is temporarily unavailable.</p>
-        <a href="/" className="mt-4 px-6 py-2.5 bg-[#1A1A2E] text-white rounded-xl text-xs font-semibold">
-          Return to Catalog
-        </a>
+      <div className="min-h-screen bg-[#FAFAF8] flex flex-col justify-between">
+        <StoreHeader />
+        <main className="flex-1 flex flex-col items-center justify-center p-8 text-center max-w-md mx-auto my-12">
+          <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4 text-gray-400">
+            <Package className="w-8 h-8" />
+          </div>
+          <h2 className="font-serif text-2xl font-bold text-[#131921]">Product Not Found</h2>
+          <p className="text-xs text-gray-500 mt-2">
+            The product you are looking for may have been moved, renamed, or is temporarily out of stock in our 20,000+ item catalog.
+          </p>
+          <a
+            href="/products"
+            className="mt-6 px-6 py-2.5 bg-[#F3A847] hover:bg-[#E29227] text-[#131921] rounded-xl text-xs font-bold transition shadow-sm"
+          >
+            Explore All Products
+          </a>
+        </main>
+        <StoreFooter />
       </div>
     );
   }
@@ -313,20 +356,7 @@ export default function ProductDetailPage() {
       )}
 
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E8E8E4] px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <a href="/" className="font-serif text-2xl font-bold tracking-widest text-[#1A1A2E]">NEXUS</a>
-          <div className="flex items-center gap-6 text-xs font-semibold">
-            <a href="/" className="hover:text-[#E8C547]">Catalog</a>
-            <a href="/outfit-builder" className="hover:text-[#E8C547] flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#E8C547]" /> Outfit Builder
-            </a>
-            <a href="/compare" className="hover:text-[#E8C547]">Compare</a>
-            <a href="/cart" className="hover:text-[#E8C547]">Bag</a>
-            <a href="/account" className="hover:text-[#E8C547]">Account</a>
-          </div>
-        </div>
-      </header>
+      <StoreHeader />
 
       {/* Product Detail Layout */}
       <main className="max-w-7xl mx-auto px-6 py-10 space-y-16">
@@ -447,20 +477,64 @@ export default function ProductDetailPage() {
               {pinResult && <p className="text-xs text-[#2D7A5F]">{pinResult}</p>}
             </div>
 
-            {/* Prominent AI Try It On Button (Phase 17) */}
-            <div className="pt-2">
-              <button
-                onClick={() => setTryOnModalOpen(true)}
-                className="w-full py-3.5 bg-gradient-to-r from-[#1A1A2E] via-[#2A2A42] to-[#1A1A2E] hover:from-black hover:to-black text-white font-bold rounded-2xl text-sm transition shadow-md border border-[#E8C547]/50 flex items-center justify-center gap-2 group"
-              >
-                <div className="w-6 h-6 rounded-lg bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold">
-                  <Sparkles className="w-3.5 h-3.5" />
+            {/* Prominent Virtual Fitting Room (Phase 17 - Wearable Apparel Only) */}
+            {isTryOnEligible(product) && (
+              <div className="pt-2">
+                <button
+                  onClick={() => setTryOnModalOpen(true)}
+                  className="w-full py-3.5 bg-gradient-to-r from-[#1A1A2E] via-[#2A2A42] to-[#1A1A2E] hover:from-black hover:to-black text-white font-bold rounded-2xl text-sm transition shadow-md border border-[#E8C547]/50 flex items-center justify-center gap-2 group"
+                >
+                  <div className="w-6 h-6 rounded-lg bg-[#E8C547] text-[#1A1A2E] flex items-center justify-center font-bold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="tracking-wide">Virtual Fitting Room</span>
+                  <span className="text-[11px] text-[#E8C547] font-normal group-hover:translate-x-0.5 transition">
+                    &bull; See Your Fit on 5 Editorial Poses →
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Human Touch: Personal Stylist & Bespoke Concierge */}
+            <div className="p-4 bg-gradient-to-br from-[#FAFAF8] to-[#F5F5F0] rounded-2xl border border-[#E8E8E4] space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#1A1A2E] text-[#E8C547] flex items-center justify-center font-serif font-bold text-xs">
+                    ST
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-[#1A1A2E] block">Atelier Stylist & Concierge</span>
+                    <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Master Tailor Ramesh Online
+                    </span>
+                  </div>
                 </div>
-                <span className="tracking-wide">AI Try It On</span>
-                <span className="text-[11px] text-[#E8C547] font-normal group-hover:translate-x-0.5 transition">
-                  &bull; Personalized Fit Studio →
+                <span className="text-[10px] bg-white border border-[#E8E8E4] px-2 py-0.5 rounded-full text-gray-600 font-medium">
+                  Complimentary Fit Advice
                 </span>
-              </button>
+              </div>
+
+              <p className="text-[11px] text-gray-600 leading-relaxed">
+                Unsure about shoulder drape, chest taper, or sleeve length? Chat directly with our tailoring atelier before you order.
+              </p>
+
+              <div className="flex items-center gap-2 pt-1">
+                <a
+                  href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hello NEXUS Stylist, I have questions about sizing and drape for "${product.title}".`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <span>💬 WhatsApp Stylist</span>
+                </a>
+                <button
+                  onClick={() => setConciergeModalOpen(true)}
+                  className="py-2 px-3 bg-white hover:bg-gray-50 border border-[#E8E8E4] text-[#1A1A2E] text-xs font-semibold rounded-xl transition"
+                >
+                  Request Callback
+                </button>
+              </div>
             </div>
 
             {/* Action Buttons */}
@@ -491,18 +565,26 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Guarantees */}
-            <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[#E8E8E4] text-center text-[11px] text-[#6B6B6B]">
+            <div className="grid grid-cols-4 gap-2 pt-4 border-t border-[#E8E8E4] text-center text-[10px] sm:text-[11px] text-[#6B6B6B]">
               <div className="flex flex-col items-center gap-1">
                 <Truck className="w-4 h-4 text-[#1A1A2E]" />
-                <span>Free Express Shipping</span>
+                <span className="font-semibold text-gray-800">Doorstep Trial</span>
+                <span className="text-[9px] text-gray-400">Try at Home</span>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <RotateCcw className="w-4 h-4 text-[#1A1A2E]" />
-                <span>7-Day Easy Returns</span>
+                <span className="font-semibold text-gray-800">30-Day Swaps</span>
+                <span className="text-[9px] text-gray-400">Zero Questions</span>
               </div>
               <div className="flex flex-col items-center gap-1">
                 <Shield className="w-4 h-4 text-[#1A1A2E]" />
-                <span>GST Tax Invoice</span>
+                <span className="font-semibold text-gray-800">Alteration Guarantee</span>
+                <span className="text-[9px] text-gray-400">Up to ₹500 Back</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <Package className="w-4 h-4 text-[#1A1A2E]" />
+                <span className="font-semibold text-gray-800">Hand-Inspected</span>
+                <span className="text-[9px] text-gray-400">Steamed & Boxed</span>
               </div>
             </div>
 
@@ -901,6 +983,42 @@ export default function ProductDetailPage() {
         product={product}
         onAddToCart={() => handleAddToCart()}
       />
+
+      {/* Sticky Mobile Add-to-Bag Bar */}
+      {product && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E8E8E4] px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] text-gray-500 font-medium truncate">{product.title}</div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-base font-bold text-[#1A1A2E]">₹{currentPrice.toLocaleString('en-IN')}</span>
+              {comparePrice > currentPrice && (
+                <span className="text-xs text-gray-400 line-through">₹{comparePrice.toLocaleString('en-IN')}</span>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={() => handleAddToCart()}
+            disabled={(product.totalInventory || 0) <= 0}
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition shadow-md shrink-0 flex items-center gap-1.5 ${
+              (product.totalInventory || 0) <= 0
+                ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
+                : 'bg-[#E8C547] hover:bg-[#D4A843] text-[#1A1A2E]'
+            }`}
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>{(product.totalInventory || 0) <= 0 ? 'Sold Out' : 'Add to Bag'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Human Stylist & Concierge Guidance Modal */}
+      <HumanConciergeModal
+        isOpen={conciergeModalOpen}
+        onClose={() => setConciergeModalOpen(false)}
+        productContext={{ title: product?.title, sku: product?.variants?.[0]?.sku }}
+      />
+
+      <StoreFooter />
     </div>
   );
 }

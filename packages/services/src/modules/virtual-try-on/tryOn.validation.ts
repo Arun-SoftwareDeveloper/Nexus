@@ -27,6 +27,68 @@ export const ROADMAP_CATEGORIES: GarmentCategory[] = [
   'skirts',
 ];
 
+export const NON_WEARABLE_KEYWORDS = [
+  'purse',
+  'bag',
+  'handbag',
+  'tote',
+  'satchel',
+  'backpack',
+  'clutch',
+  'wallet',
+  'duffle',
+  'crossbody',
+  'pouch',
+  'briefcase',
+  'holder',
+  'luggage',
+  'suitcase',
+  'shoes',
+  'shoe',
+  'sneaker',
+  'boot',
+  'heel',
+  'sandal',
+  'loafer',
+  'slipper',
+  'footwear',
+  'watch',
+  'smartwatch',
+  'timepiece',
+  'strap',
+  'jewelry',
+  'jewellery',
+  'ring',
+  'necklace',
+  'bracelet',
+  'earring',
+  'pendant',
+  'chain',
+  'bangle',
+  'belt',
+  'sunglasses',
+  'glasses',
+  'eyewear',
+  'cufflink',
+  'perfume',
+  'cologne',
+  'fragrance',
+  'mist',
+  'scent',
+  'deodorant',
+  'lotion',
+  'cream',
+  'cosmetic',
+  'makeup',
+  'skincare',
+  'serum',
+  'beauty',
+  'case',
+  'gift card',
+  'accessory',
+  'accessories',
+];
+
 export class TryOnValidationService {
   /**
    * Validates customer-uploaded photograph
@@ -97,40 +159,75 @@ export class TryOnValidationService {
   }
 
   /**
-   * Validates if the selected garment category is supported by the AI engine
+   * Validates if the selected garment category is supported by the AI engine.
+   * Strictly detects non-wearables (purses, bags, shoes, jewelry, etc.) and rejects them.
    */
   static validateGarmentCategory(categoryString: string): {
     supported: boolean;
-    normalizedCategory: GarmentCategory;
+    normalizedCategory?: GarmentCategory;
     isRoadmapCategory: boolean;
     message?: string;
   } {
+    if (!categoryString || typeof categoryString !== 'string') {
+      return {
+        supported: false,
+        isRoadmapCategory: false,
+        message: 'Product category is required to verify try-on eligibility.',
+      };
+    }
+
     const clean = categoryString.toLowerCase().trim();
 
-    let normalized: GarmentCategory = 'shirts';
+    // 1. Check explicit non-wearable keywords (e.g. purse, bag, wallet, footwear, jewelry)
+    const isExplicitNonWearable = NON_WEARABLE_KEYWORDS.some((kw) => {
+      const regex = new RegExp(`\\b${kw}s?\\b`, 'i');
+      return regex.test(clean);
+    });
+
+    // Check if an explicit primary garment keyword exists (e.g. shirt, blazer, jacket, coat, dress)
+    const hasExplicitGarment = /\b(shirt|blazer|jacket|coat|suit|tuxedo|sweater|hoodie|top|dress|trousers|pant|jean|skirt)\b/i.test(clean);
+
+    if (isExplicitNonWearable && !hasExplicitGarment) {
+      return {
+        supported: false,
+        isRoadmapCategory: false,
+        message: `Virtual Try-On is only available for wearable garments. Accessories such as "${categoryString}" cannot be tried on.`,
+      };
+    }
+
+    // 2. Identify wearable categories
+    let normalized: GarmentCategory | null = null;
 
     if (clean.includes('t-shirt') || clean.includes('tshirt') || clean.includes('tee')) {
       normalized = 't-shirts';
     } else if (clean.includes('polo')) {
       normalized = 'polo';
-    } else if (clean.includes('jacket') || clean.includes('blazer') || clean.includes('coat') || clean.includes('suit')) {
+    } else if (clean.includes('jacket') || clean.includes('blazer') || clean.includes('coat') || clean.includes('suit') || clean.includes('tuxedo') || clean.includes('waistcoat')) {
       normalized = 'jackets';
     } else if (clean.includes('hoodie')) {
       normalized = 'hoodies';
-    } else if (clean.includes('sweater') || clean.includes('cardigan') || clean.includes('knitwear')) {
+    } else if (clean.includes('sweater') || clean.includes('cardigan') || clean.includes('knitwear') || clean.includes('pullover') || clean.includes('turtleneck') || clean.includes('crewneck') || clean.includes('knit') || clean.includes('fleece') || clean.includes('sweatshirt')) {
       normalized = 'sweaters';
-    } else if (clean.includes('top') || clean.includes('blouse')) {
+    } else if (clean.includes('top') || clean.includes('blouse') || clean.includes('tunic') || clean.includes('vest')) {
       normalized = 'tops';
-    } else if (clean.includes('shirt')) {
+    } else if (clean.includes('shirt') || clean.includes('oxford') || clean.includes('flannel')) {
       normalized = 'shirts';
-    } else if (clean.includes('dress') || clean.includes('gown')) {
+    } else if (clean.includes('dress') || clean.includes('gown') || clean.includes('frock') || clean.includes('kurta') || clean.includes('saree') || clean.includes('lehenga')) {
       normalized = 'dresses';
-    } else if (clean.includes('trouser') || clean.includes('pant') || clean.includes('chino')) {
+    } else if (clean.includes('trouser') || clean.includes('pant') || clean.includes('chino') || clean.includes('slacks')) {
       normalized = 'trousers';
-    } else if (clean.includes('jean')) {
+    } else if (clean.includes('jean') || clean.includes('denim')) {
       normalized = 'jeans';
     } else if (clean.includes('skirt')) {
       normalized = 'skirts';
+    }
+
+    if (!normalized) {
+      return {
+        supported: false,
+        isRoadmapCategory: false,
+        message: `Product "${categoryString}" is not a recognized wearable garment category for virtual try-on.`,
+      };
     }
 
     const isSupported = SUPPORTED_GARMENT_CATEGORIES.includes(normalized);
@@ -141,8 +238,71 @@ export class TryOnValidationService {
       normalizedCategory: normalized,
       isRoadmapCategory: isRoadmap,
       message: isRoadmap
-        ? `Virtual try-on for "${normalized}" is currently in development. Upper-body garments (Shirts, T-shirts, Jackets, Sweaters) are currently supported.`
+        ? `Virtual try-on for "${normalized}" is currently in development. Upper-body garments (Shirts, T-shirts, Blazers, Jackets, Sweaters) are currently fully supported.`
         : undefined,
     };
   }
+
+  /**
+   * Comprehensive Product Try-On Eligibility Helper.
+   * Examines title, category name, tags, and description.
+   * Returns false immediately for purses, bags, accessories, shoes, jewelry, etc.
+   */
+  static isProductEligibleForTryOn(product: any): {
+    isEligible: boolean;
+    reason?: string;
+    normalizedCategory?: GarmentCategory;
+  } {
+    if (!product) return { isEligible: false, reason: 'No product provided' };
+
+    const title = (product.title || '').toLowerCase();
+    const categoryName = (
+      product.category?.name ||
+      product.categoryId?.name ||
+      product.categoryName ||
+      product.category ||
+      ''
+    ).toLowerCase();
+    const categorySlug = (
+      product.category?.slug ||
+      product.categoryId?.slug ||
+      ''
+    ).toLowerCase();
+    const tags = Array.isArray(product.tags) ? product.tags.map((t: string) => t.toLowerCase()).join(' ') : '';
+    const combinedText = `${title} ${categoryName} ${categorySlug} ${tags}`.trim();
+
+    // 1. Strict check against non-wearables
+    for (const kw of NON_WEARABLE_KEYWORDS) {
+      const regex = new RegExp(`\\b${kw}\\b`, 'i');
+      if (regex.test(combinedText)) {
+        return {
+          isEligible: false,
+          reason: `Virtual Try-On is not available for accessories (${kw}). Try-on is enabled for wearable clothing only.`,
+        };
+      }
+    }
+
+    // 2. Must match at least one wearable garment category
+    const catVal = this.validateGarmentCategory(combinedText);
+    if (!catVal.supported && !catVal.isRoadmapCategory) {
+      return {
+        isEligible: false,
+        reason: catVal.message || 'Product is not a wearable apparel piece.',
+      };
+    }
+
+    return {
+      isEligible: true,
+      normalizedCategory: catVal.normalizedCategory,
+    };
+  }
 }
+
+export function isProductEligibleForTryOn(product: any): {
+  isEligible: boolean;
+  reason?: string;
+  normalizedCategory?: GarmentCategory;
+} {
+  return TryOnValidationService.isProductEligibleForTryOn(product);
+}
+

@@ -1,4 +1,4 @@
-import { GarmentCategory, TryOnGenerationStatus, TryOnProviderType } from '@nexus/types';
+import { GarmentCategory, TryOnGenerationStatus, TryOnProviderType, TryOnPose } from '@nexus/types';
 
 export interface TryOnProviderInput {
   jobId: string;
@@ -6,6 +6,8 @@ export interface TryOnProviderInput {
   garmentImage: string; // Product garment image URL
   category: GarmentCategory;
   garmentDescription?: string;
+  selectedSize?: string;
+  selectedColor?: string;
   options?: {
     preserveIdentity?: boolean;
     fitType?: 'regular' | 'slim' | 'relaxed';
@@ -17,6 +19,7 @@ export interface TryOnProviderInput {
 export interface TryOnProviderOutput {
   success: boolean;
   generatedImageUrl?: string;
+  generatedPoses?: TryOnPose[];
   isFallback: boolean;
   provider: TryOnProviderType;
   processingTimeMs: number;

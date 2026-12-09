@@ -1,4 +1,5 @@
 import { CampaignModel, CampaignDeliveryModel, UserModel, CustomerSegmentModel } from '@nexus/db';
+import { config } from '@nexus/config';
 import { CampaignRecord, NotificationChannel, CampaignObjective, CampaignStatus } from '@nexus/types';
 import { NotificationService } from './notification.service';
 import { CustomerSegmentationService } from './customer-segmentation.service';
@@ -115,7 +116,7 @@ export class CampaignService {
 
     const results = await NotificationService.dispatch({
       userId: testRecipient.userId,
-      recipientContact: testRecipient.email || testRecipient.phone,
+      recipientContact: testRecipient.email || testRecipient.phone || config.messaging.campaignDefaultPhone,
       title: campaign.content.pushTitle || campaign.content.subject || campaign.name,
       body: campaign.content.body,
       category: 'promotional',

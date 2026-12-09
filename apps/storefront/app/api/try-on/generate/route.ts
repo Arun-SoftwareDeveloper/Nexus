@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VirtualTryOnService } from '@nexus/services';
+import { AuthUtils } from '@nexus/auth-utils';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 export async function POST(req: NextRequest) {
   try {
+    const rateLimited = await enforceRateLimit(req, 'try-on-generate', 10, 60);
+    if (rateLimited) return rateLimited;
+    const authUser = AuthUtils.getAuthenticatedUser(req);
     const body = await req.json();
     const {
       personImage,
@@ -10,7 +15,7 @@ export async function POST(req: NextRequest) {
       selectedSize = 'M',
       selectedColor = 'Default',
       sessionId = `session_${Date.now()}`,
-      userId,
+      userId = authUser?.userId,
       consentGiven = true,
     } = body;
 
@@ -44,12 +49,16 @@ export async function POST(req: NextRequest) {
       selectedSize,
       selectedColor,
       sessionId,
-      userId,
+      userId: userId || authUser?.userId,
       consentGiven: Boolean(consentGiven),
     });
 
     if (!result.success) {
-      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+      const statusCode = (result as any).quotaExceeded ? 403 : 400;
+      return NextResponse.json(
+        { success: false, error: result.error, quotaExceeded: (result as any).quotaExceeded },
+        { status: statusCode }
+      );
     }
 
     return NextResponse.json({

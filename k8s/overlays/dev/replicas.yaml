@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-storefront
+  namespace: nexus-dev
+spec:
+  replicas: 1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-admin
+  namespace: nexus-dev
+spec:
+  replicas: 1

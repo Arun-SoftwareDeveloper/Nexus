@@ -12,6 +12,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AiOutfitRecommendation } from '@nexus/types';
+import StoreHeader from '@/components/navigation/StoreHeader';
+import StoreFooter from '@/components/navigation/StoreFooter';
 
 const OCCASIONS = [
   'Executive Business Formal',
@@ -55,18 +57,7 @@ export default function OutfitBuilderPage() {
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#1A1A1A]">
       {/* Header */}
-      <header className="bg-white border-b border-[#E8E8E4] px-6 py-4 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="font-serif text-2xl font-bold tracking-widest text-[#1A1A2E]">
-            NEXUS
-          </Link>
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <Link href="/products" className="text-gray-500 hover:text-black">Catalog</Link>
-            <Link href="/cart" className="hover:text-[#E8C547]">Bag</Link>
-            <Link href="/account" className="hover:text-[#E8C547]">Account</Link>
-          </div>
-        </div>
-      </header>
+      <StoreHeader />
 
       {/* Main Container */}
       <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
@@ -198,6 +189,8 @@ export default function OutfitBuilderPage() {
           </div>
         ) : null}
       </main>
+
+      <StoreFooter />
     </div>
   );
 }

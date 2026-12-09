@@ -23,11 +23,20 @@ export interface IUser extends Document {
   avatar?: string;
   role: CustomerRole;
   isEmailVerified: boolean;
+  accountStatus: 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED';
   emailOtp?: string;
   emailOtpExpiresAt?: Date;
+  emailVerificationTokenHash?: string;
+  emailVerificationTokenExpiresAt?: Date;
+  passwordResetTokenHash?: string;
+  passwordResetTokenExpiresAt?: Date;
+  lastVerificationEmailSentAt?: Date;
   addresses: IUserAddress[];
   wishlist: mongoose.Types.ObjectId[];
   refreshTokens: Array<{ tokenHash: string; expiresAt: Date; createdAt: Date }>;
+  isPrime: boolean;
+  primeExpiresAt?: Date;
+  tryOnUsageCount: number;
   isActive: boolean;
   isBlocked: boolean;
   createdAt: Date;
@@ -57,8 +66,19 @@ const UserSchema = new Schema<IUser>(
     avatar: { type: String },
     role: { type: String, enum: ['customer', 'guest_customer'], default: 'customer' },
     isEmailVerified: { type: Boolean, default: false },
+    accountStatus: {
+      type: String,
+      enum: ['PENDING_VERIFICATION', 'ACTIVE', 'SUSPENDED', 'DISABLED'],
+      default: 'PENDING_VERIFICATION',
+      index: true,
+    },
     emailOtp: { type: String },
     emailOtpExpiresAt: { type: Date },
+    emailVerificationTokenHash: { type: String, index: true },
+    emailVerificationTokenExpiresAt: { type: Date },
+    passwordResetTokenHash: { type: String, index: true },
+    passwordResetTokenExpiresAt: { type: Date },
+    lastVerificationEmailSentAt: { type: Date },
     addresses: [AddressSchema],
     wishlist: [{ type: Schema.Types.ObjectId, ref: 'Product' }],
     refreshTokens: [
@@ -68,10 +88,17 @@ const UserSchema = new Schema<IUser>(
         createdAt: { type: Date, default: Date.now },
       },
     ],
+    isPrime: { type: Boolean, default: false },
+    primeExpiresAt: { type: Date },
+    tryOnUsageCount: { type: Number, default: 0 },
     isActive: { type: Boolean, default: true },
     isBlocked: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+
+// High-performance compound indexes for auth lookups, status filtering, and admin user tables
+UserSchema.index({ accountStatus: 1, email: 1 });
+UserSchema.index({ createdAt: -1 });
 
 export const UserModel = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);

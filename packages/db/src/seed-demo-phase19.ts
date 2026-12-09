@@ -321,6 +321,8 @@ export async function seedDemoPhase19() {
 
         const imgPool = IMAGES_BY_CATEGORY[catName] || IMAGES_BY_CATEGORY["Men's Clothing"];
         const primaryImg = imgPool[globalIndex % imgPool.length];
+        const secondaryImg = imgPool[(globalIndex + 1) % imgPool.length];
+        const tertiaryImg = imgPool[(globalIndex + 2) % imgPool.length];
 
         const sizeOptions =
           catName === 'Footwear'
@@ -364,9 +366,21 @@ export async function seedDemoPhase19() {
           images: [
             {
               url: primaryImg,
-              altText: title,
+              altText: `${title} - Front View`,
               sortOrder: 0,
               isPrimary: true,
+            },
+            {
+              url: secondaryImg,
+              altText: `${title} - Perspective Angle`,
+              sortOrder: 1,
+              isPrimary: false,
+            },
+            {
+              url: tertiaryImg,
+              altText: `${title} - Detail View`,
+              sortOrder: 2,
+              isPrimary: false,
             },
           ],
           variants,

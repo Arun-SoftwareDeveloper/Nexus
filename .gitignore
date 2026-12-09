@@ -35,3 +35,7 @@ yarn-error.log*
 # Operating System
 .DS_Store
 Thumbs.db
+
+# Turborepo & TypeScript incremental cache
+.turbo/
+*.tsbuildinfo
